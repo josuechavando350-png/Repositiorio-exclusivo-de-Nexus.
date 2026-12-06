@@ -55,7 +55,9 @@ extra = '''
 .poster{position:fixed;inset:0;z-index:1;pointer-events:none;background:#0b0a09;transition:opacity 1.1s ease}
 .poster img{display:block;width:100%;height:100%;object-fit:cover}
 .poster.off{opacity:0}
-.intro{animation:introOut 1s ease 2.4s forwards}
+.intro{animation:introOut 1s ease 14s forwards}
+/* durante la toma de entrada no se ve la interfaz de la sala; aparece al llegar */
+.intro-mode .wt,.intro-mode .nav,.intro-mode .gcue{opacity:0;pointer-events:none}
 @keyframes introOut{to{opacity:0;visibility:hidden}}
 .booting .hd:after{content:"";position:fixed;left:0;top:0;height:2px;width:40%;background:var(--or);animation:boot 1.2s ease-in-out infinite}
 .live .hd:after{display:none}
@@ -90,7 +92,7 @@ body = body.replace('<h2>El Pulpo · Chatbots</h2><p>Asistentes que atienden tu 
   '<h2>El Pulpo · Chatbots</h2><p>Asistentes que atienden tu página, WhatsApp y citas a cualquier hora.</p>\n  <h2>El Castor · Maquetas y experiencias 3D</h2><p>Maquetas 3D interactivas para desarrollos, arquitectura y productos, y experiencias web 3D como esta galería.</p>\n  <p><a href="/aviso-de-privacidad">Aviso de privacidad</a></p>', 1)
 
 poster_js = (HERE / "poster.js").read_text().strip()
-boot_js = (HERE / "arranque.js").read_text().strip()
+boot_js = (HERE / "arranque.js").read_text().strip().replace("@@ESPERA@@", "2500")
 body = body.replace("@@POSTER@@", poster_js).replace("@@BOOT@@", boot_js)
 
 old = (SITE / "index.html").read_text() if (SITE / "index.html").exists() else ""

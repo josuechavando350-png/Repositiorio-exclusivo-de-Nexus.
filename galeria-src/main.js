@@ -354,7 +354,8 @@ for (const [i, W] of WORLDS.entries()) {
 { const h0 = WORLDS.findIndex(w => w.id === location.hash.slice(1).replace('paloma', 'grulla')), f = h0 < 0 ? 0 : h0;
   const order = [f, (f + 1) % 4, (f + 3) % 4, (f + 2) % 4];
   const idle = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 2500 }) : setTimeout(r, 900)));
-  const calm = async () => { while (POSTER_ON()) await new Promise(r => setTimeout(r, 300)); await new Promise(r => setTimeout(r, 1200)); await idle(); };
+  const still = () => !POSTER_ON() && typeof mode !== 'undefined' && mode !== 'intro' && Math.abs(nav3.w) < .01 && Math.abs(nav3.v) < .01 && Math.abs(nav3.dT - nav3.d) < .01 && !g;
+  const calm = async () => { do { await new Promise(r => setTimeout(r, 700)); } while (!still()); await idle(); };
   (async () => { for (const [n, k] of order.entries()) { if (n > 0) await calm(); try { await sculpts[k].load(); } catch (e) {} } })(); }
 
 await pause();
@@ -463,14 +464,19 @@ function poseAt(th, d, orb, pos, lk) {
   if (del) { pos.applyAxisAngle(UP, -del); lk.applyAxisAngle(UP, -del); }
 }
 /* toma editorial de entrada: la cámara gira por la rotonda mirando la celosía */
-function intro(done) {
-  const a0 = -STEP * 2.2;
-  run(9000, k => {
-    const u = ease(k), yaw = a0 + (0 - a0) * u, pitch = (.05 + 1.0 * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.12)), 1.4)) * (1 - smooth(.72, 1, u));
-    const r = .45 + (HUBR - .45) * smooth(.2, 1, u), d = dirOf(yaw);
-    cp.pos.set(-d.x * r, 1.05 + .55 * smooth(0, .6, u), -d.z * r);
-    cp.look.copy(cp.pos).addScaledVector(d, Math.cos(pitch)).add(V(0, Math.sin(pitch), 0));
-  }, done);
+function introAt(k) {
+  const a0 = -STEP * 2.2, u = ease(k), yaw = a0 + (0 - a0) * u, pitch = (.05 + 1.0 * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.12)), 1.4)) * (1 - smooth(.72, 1, u));
+  const r = .45 + (HUBR - .45) * smooth(.2, 1, u), d = dirOf(yaw);
+  cp.pos.set(-d.x * r, 1.05 + .55 * smooth(0, .6, u), -d.z * r);
+  cp.look.copy(cp.pos).addScaledVector(d, Math.cos(pitch)).add(V(0, Math.sin(pitch), 0));
+}
+function intro(done) { INTRO.k = 0; run(9000, k => { INTRO.k = k; introAt(k); }, done); }
+/* si el visitante toca durante la toma, la toma termina sola en menos de un segundo y le entrega el control */
+const INTRO = { k: 0, fast: false };
+function fastIntro() {
+  if (mode !== 'intro' || !act || INTRO.fast) return; INTRO.fast = true;
+  const k0 = INTRO.k, done = act.done; $('intro').classList.add('off');
+  run(850, kk => { const k = k0 + (1 - k0) * (1 - Math.pow(1 - kk, 3)); INTRO.k = k; introAt(k); }, done);
 }
 
 /* ---------- interfaz ---------- */
@@ -794,9 +800,9 @@ function frame(now) {
     let ang = Math.atan2(camW.x - wp.x, camW.z - wp.z) - base; ang = Math.atan2(Math.sin(ang), Math.cos(ang));
     s.holder.rotation.y = clamp(ang * .3, -.2, .2);
   }
-  { const fb = $('wa'), shown = mode !== 'intro' && $('ld').classList.contains('off');
+  { const fb = $('wa'), shown = $('ld').classList.contains('off');
     if (fb) { fb.classList.toggle('on', shown); fb.classList.toggle('g-world', WD.open); fb.classList.toggle('g-hub', !WD.open && uiHub); fb.classList.toggle('g-room', !WD.open && !uiHub); } }
-  if (POSTER.on && started) { POSTER.t += dt; const S = sculpts[cur]; if (POSTER.touched || POSTER.t > 9 || (S && S.solid && POSTER.t > .4 && !FADES.length)) posterOff(); }
+  if (POSTER.on && started) { POSTER.t += dt; const S = sculpts[cur]; if (POSTER.intro ? POSTER.t > .12 : (POSTER.touched || POSTER.t > 9 || (S && S.solid && POSTER.t > .4 && !FADES.length))) posterOff(); }
   if (!WD.full) renderer.render(scene, cam);
   requestAnimationFrame(frame);
 }
@@ -810,10 +816,11 @@ function skipIntro() { if (mode !== 'intro') return; act = null; $('intro').clas
 /* La página ya se ve desde el primer instante con una foto real de la galería (el póster). Cuando la
    sala 3D está lista se queda en ese mismo mundo, y el póster se desvanece en cuanto la escultura de
    ese mundo terminó de aparecer, o antes si el visitante ya está moviendo la galería. */
-const POSTER = { on: !!$('poster'), t: 0, touched: false };
+const POSTER = { on: !!$('poster'), t: 0, touched: false, intro: false };
 POSTER_READY = true;
 function posterOff() { if (!POSTER.on) return; POSTER.on = false; const p = $('poster'); p.classList.add('off'); document.documentElement.classList.add('live'); setTimeout(() => p.remove(), 1200); }
-cv.addEventListener('pointerdown', () => { POSTER.touched = true; }, { capture: true });
+cv.addEventListener('pointerdown', () => { POSTER.touched = true; fastIntro(); }, { capture: true });
+addEventListener('wheel', () => fastIntro(), { passive: true }); addEventListener('keydown', () => fastIntro());
 async function start() {
   if (started || !built) return; started = true;
   try { await renderer.compileAsync(scene, cam); } catch (e) { renderer.compile(scene, cam); }
@@ -821,10 +828,18 @@ async function start() {
   const texs = new Set(); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap', 'alphaMap', 'emissiveMap', 'metalnessMap']) if (m[k] && m[k].isTexture) texs.add(m[k]); });
   let n = 0; for (const t of texs) { try { renderer.initTexture(t); } catch (e) {} if (++n % 3 === 0) await pause(); }
   renderer.shadowMap.needsUpdate = true; QL.t0 = performance.now(); requestAnimationFrame(frame);
-  const h = location.hash.slice(1).replace('paloma', 'grulla'), k = Math.max(0, WORLDS.findIndex(w => w.id === h));
-  $('ld').classList.add('off'); $('intro').classList.add('off');
-  mode = 'hub'; Object.assign(nav3, { w: 0, spin: false, d: 0, dT: 0, v: 0, orb: 0, orbT: 0, auto: null }); nav3.th = nav3.thT = (k === 3 ? -1 : k) * STEP;
+  const h = location.hash.slice(1).replace('paloma', 'grulla'), k = WORLDS.findIndex(w => w.id === h);
+  $('ld').classList.add('off');
+  if (k < 0 && !window.__nxAfter) {
+    // la toma de entrada: arranca exactamente donde está el póster, y si el visitante ya tocó, se acelera
+    POSTER.intro = true; showHubUI(false); $('gcue').classList.remove('on', 'hub'); document.documentElement.classList.remove('intro-mode'); intro(endIntro); introAt(0);
+    if (window.__nxTouched) setTimeout(fastIntro, 120);
+    setTimeout(() => $('intro').classList.add('off'), 2600);
+  } else {
+    $('intro').classList.add('off');
+    mode = 'hub'; Object.assign(nav3, { w: 0, spin: false, d: 0, dT: 0, v: 0, orb: 0, orbT: 0, auto: null }); nav3.th = nav3.thT = (k === 3 ? -1 : Math.max(0, k)) * STEP;
+  }
   const after = window.__nxAfter; window.__nxAfter = null; if (typeof after === 'function') setTimeout(() => after({ enter, goTo }), 60);
 }
 built = true; prog(); setTimeout(() => { if (!started) start(); }, 3500);
-window.__nx = { enter, leave, goTo, get mode() { return mode; }, nav: nav3, skip: skipIntro, cam, scene, posterOff, get solid() { return sculpts.filter(s => s.solid).length; }, get QL() { return QL.lvl; } };
+window.__nx = { enter, leave, goTo, get mode() { return mode; }, nav: nav3, skip: skipIntro, cam, scene, posterOff, introAt: k => { act = null; mode = 'intro'; introAt(k); }, get solid() { return sculpts.filter(s => s.solid).length; }, get QL() { return QL.lvl; } };
