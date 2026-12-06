@@ -55,10 +55,8 @@ extra = '''
 .poster{position:fixed;inset:0;z-index:1;pointer-events:none;background:#0b0a09;transition:opacity 1.1s ease}
 .poster img{display:block;width:100%;height:100%;object-fit:cover}
 .poster.off{opacity:0}
-.intro{animation:introOut 1s ease 14s forwards}
 /* durante la toma de entrada no se ve la interfaz de la sala; aparece al llegar */
 .intro-mode .wt,.intro-mode .nav,.intro-mode .gcue{opacity:0;pointer-events:none}
-@keyframes introOut{to{opacity:0;visibility:hidden}}
 .booting .hd:after{content:"";position:fixed;left:0;top:0;height:2px;width:40%;background:var(--or);animation:boot 1.2s ease-in-out infinite}
 .live .hd:after{display:none}
 @keyframes boot{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
@@ -66,7 +64,7 @@ extra = '''
 /* mientras está el póster, nada se anima en bucle: el grano y el ecualizador arrancan con la sala 3D */
 html:not(.live) .grain{display:none}html:not(.live) .snd i{animation:none}
 html:not(.live) .snd i{transform:scaleY(.45)}html:not(.live) .snd i:nth-child(2){transform:scaleY(.85)}html:not(.live) .snd i:nth-child(3){transform:scaleY(.6)}html:not(.live) .snd i:nth-child(4){transform:scaleY(.3)}
-@media (prefers-reduced-motion:reduce){.intro{animation-duration:.01s}.booting .hd:after{animation:none;width:100%;opacity:.5}}
+@media (prefers-reduced-motion:reduce){.booting .hd:after{animation:none;width:100%;opacity:.5}}
 '''
 style = fonts + css.strip() + extra + "</style>\n</head>\n"
 
