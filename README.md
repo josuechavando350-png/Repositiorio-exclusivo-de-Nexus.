@@ -1,10 +1,45 @@
-# Nexus Bot Studio · sitio principal
+# Nexus Bot Studio · nexusbotstudio.com
 
-Sitio estático de nexusbotstudio.com: agencia de marketing digital y páginas web en la Ciudad de México.
+La galería 3D de los cuatro mundos (Grulla, Camaleón, Pulpo y Castor) con el asistente y el botón de
+WhatsApp. Se sirve desde el Worker de Cloudflare `nexusbotstudio` (www.nexusbotstudio.com y
+nexusbotstudio.com); Vercel ya no sirve el dominio.
 
-- `index.html`: página principal (HTML, CSS y JS en un solo archivo, sin dependencias).
-- `aviso-de-privacidad.html`: aviso de privacidad integral (LFPDPPP).
-- `vercel.json`: URLs limpias y cabeceras de seguridad.
-- Imágenes: `hero.jpg`, `letters.png` (máscara del destello), `og.jpg` (vista previa al compartir), íconos.
+## Qué hay aquí
 
-Se despliega en Vercel como sitio estático, sin paso de build.
+- `index.html` la galería. Aparece al instante con un póster real de la sala (`poster/`, uno por mundo
+  y por hora del día) y la sala 3D (`js/galeria.<huella>.js`) arranca después de cargar o al primer toque.
+- `aviso-de-privacidad.html` el aviso de privacidad.
+- `fonts/` Archivo e Inter propias (sin Google Fonts). `img/`, `tex/`, `models/` lo que usa la sala 3D;
+  cada modelo va también como `.glb.br` (ya comprimido) y el Worker lo manda tal cual.
+- `asistente/` el botón y la ventana del asistente (los arma `asistente-src`).
+- `worker.js` redirecciones (sin www, http y .html), cabeceras de seguridad, CSP sin `'unsafe-inline'`,
+  404 propia, compresión del HTML y el asistente en `/api/asistente/*`.
+- `wrangler.jsonc` producción. `wrangler.local.jsonc` vista previa en
+  nexusbotstudio-prueba.josuechavando349.workers.dev.
+- `galeria-src/` fuente de la sala 3D y de la página. `asistente-src/` fuente y pruebas del asistente.
+  Ninguna de las dos se publica (ver `.assetsignore`).
+
+## Cambiar algo y publicar
+
+```
+cd galeria-src && npm install && node build.mjs      # si cambias main.js
+cd asistente-src && npm install && npm run verify     # si cambias el asistente
+cd asistente-src && npm run csp                       # siempre que cambie un script o estilo en línea
+npx wrangler deploy -c wrangler.local.jsonc           # vista previa
+npx wrangler deploy                                   # producción
+```
+
+Lo que se sube ya va armado: Cloudflare no necesita paso de build.
+
+## Publicación automática (Workers Builds)
+
+En Cloudflare: Workers y Pages → `nexusbotstudio` → Configuración → Compilaciones → Conectar →
+GitHub → este repositorio, rama `main`, comando de build vacío y comando de despliegue
+`npx wrangler deploy`. Desde ahí cada push a `main` se publica solo.
+
+## Secretos del asistente
+
+Viven en Cloudflare, nunca en el repo: `ASISTENTE_SECRETO` (obligatorio) y `ASISTENTE_ADMIN`
+(para leer las preguntas sin respuesta). Opcionales: `ANTHROPIC_API_KEY`, y `UPSTASH_REDIS_REST_URL`
+con `UPSTASH_REDIS_REST_TOKEN` para que el límite por red y las preguntas pendientes se guarden entre
+instancias. Ver `asistente-src/README.md`.

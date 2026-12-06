@@ -1,0 +1,21 @@
+// Vista previa sin tocar producción: nexusbotstudio-prueba.josuechavando349.workers.dev,
+// igual que producción.  npx wrangler deploy -c wrangler.local.jsonc
+{
+  "name": "nexusbotstudio-prueba",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "none",
+    "run_worker_first": true
+  },
+  "workers_dev": true,
+  "vars": {
+    "ASISTENTE_VISTA_PREVIA": "0",
+    "SITE_ORIGINS": "https://nexusbotstudio-prueba.josuechavando349.workers.dev"
+  },
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
+}

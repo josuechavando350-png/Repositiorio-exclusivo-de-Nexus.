@@ -1,0 +1,14 @@
+.git
+.wrangler
+.dev.vars
+node_modules
+README.md
+vercel.json
+wrangler.jsonc
+wrangler.local.jsonc
+worker.js
+.assetsignore
+.gitignore
+asistente-src
+
+galeria-src

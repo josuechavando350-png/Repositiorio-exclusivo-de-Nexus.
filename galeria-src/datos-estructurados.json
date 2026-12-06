@@ -1,0 +1,243 @@
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "ProfessionalService",
+   "@id": "https://www.nexusbotstudio.com/#negocio",
+   "name": "Nexus Bot Studio",
+   "url": "https://www.nexusbotstudio.com/",
+   "image": "https://www.nexusbotstudio.com/og.jpg",
+   "logo": "https://www.nexusbotstudio.com/icon.png",
+   "description": "Empresa de software y ciberseguridad en la Ciudad de México: páginas web premium y en 3D, Google Ads medido hasta la venta, SEO local, Google Maps, agentes de IA para WhatsApp, software a la medida y protección de cuentas, dominios y sitios.",
+   "slogan": "Sistemas que traen clientes.",
+   "telephone": "+52 56 4399 4476",
+   "email": "nexusbotstudio349@gmail.com",
+   "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "Río Misisipi 71",
+    "addressLocality": "Cuauhtémoc",
+    "addressRegion": "Ciudad de México",
+    "postalCode": "06500",
+    "addressCountry": "MX"
+   },
+   "areaServed": [
+    {
+     "@type": "City",
+     "name": "Ciudad de México"
+    },
+    {
+     "@type": "Country",
+     "name": "México"
+    }
+   ],
+   "founder": {
+    "@type": "Person",
+    "name": "Josué Villarreal",
+    "jobTitle": "Fundador"
+   },
+   "employee": [
+    {
+     "@type": "Person",
+     "name": "Ángel Villarreal"
+    }
+   ],
+   "knowsAbout": [
+    "Marketing digital",
+    "Diseño de páginas web",
+    "Google Ads",
+    "SEO local",
+    "Google Business Profile",
+    "Core Web Vitals",
+    "Datos estructurados",
+    "Agentes de inteligencia artificial",
+    "WhatsApp Business",
+    "Medición de conversiones",
+    "Desarrollo de software a la medida",
+    "Ciberseguridad",
+    "Páginas web en 3D",
+    "Automatización de procesos",
+    "Neuromarketing"
+   ],
+   "contactPoint": {
+    "@type": "ContactPoint",
+    "contactType": "ventas",
+    "telephone": "+52 56 4399 4476",
+    "availableLanguage": "es"
+   },
+   "hasOfferCatalog": {
+    "@type": "OfferCatalog",
+    "name": "Servicios de software, páginas web, marketing digital y ciberseguridad",
+    "itemListElement": [
+     {
+      "@type": "Offer",
+      "itemOffered": {
+       "@type": "Service",
+       "name": "Campañas de Google Ads",
+       "description": "Administración de Google Ads por intención de compra, medida hasta la venta.",
+       "serviceType": "Campañas de Google Ads",
+       "provider": {
+        "@id": "https://www.nexusbotstudio.com/#negocio"
+       },
+       "areaServed": {
+        "@type": "City",
+        "name": "Ciudad de México"
+       }
+      }
+     },
+     {
+      "@type": "Offer",
+      "itemOffered": {
+       "@type": "Service",
+       "name": "Diseño de páginas web",
+       "description": "Páginas web premium a la medida, rápidas, con SEO técnico y panel para editar.",
+       "serviceType": "Diseño de páginas web",
+       "provider": {
+        "@id": "https://www.nexusbotstudio.com/#negocio"
+       },
+       "areaServed": {
+        "@type": "City",
+        "name": "Ciudad de México"
+       }
+      }
+     },
+     {
+      "@type": "Offer",
+      "itemOffered": {
+       "@type": "Service",
+       "name": "SEO local y Google Maps",
+       "description": "Optimización del Perfil de Google Business, reseñas y SEO local por servicio y zona.",
+       "serviceType": "SEO local y Google Maps",
+       "provider": {
+        "@id": "https://www.nexusbotstudio.com/#negocio"
+       },
+       "areaServed": {
+        "@type": "City",
+        "name": "Ciudad de México"
+       }
+      }
+     },
+     {
+      "@type": "Offer",
+      "itemOffered": {
+       "@type": "Service",
+       "name": "Visibilidad en respuestas de IA",
+       "description": "Información estructurada para aparecer en respuestas de ChatGPT, Gemini y Google.",
+       "serviceType": "Visibilidad en respuestas de IA",
+       "provider": {
+        "@id": "https://www.nexusbotstudio.com/#negocio"
+       },
+       "areaServed": {
+        "@type": "City",
+        "name": "Ciudad de México"
+       }
+      }
+     },
+     {
+      "@type": "Offer",
+      "itemOffered": {
+       "@type": "Service",
+       "name": "Agentes de IA para WhatsApp",
+       "description": "Agentes que responden en segundos, filtran y agendan con disponibilidad real.",
+       "serviceType": "Agentes de IA para WhatsApp",
+       "provider": {
+        "@id": "https://www.nexusbotstudio.com/#negocio"
+       },
+       "areaServed": {
+        "@type": "City",
+        "name": "Ciudad de México"
+       }
+      }
+     },
+     {
+      "@type": "Offer",
+      "itemOffered": {
+       "@type": "Service",
+       "name": "Medición de conversiones",
+       "description": "Medición de WhatsApp, llamadas y formularios, del clic al cliente que pagó.",
+       "serviceType": "Medición de conversiones",
+       "provider": {
+        "@id": "https://www.nexusbotstudio.com/#negocio"
+       },
+       "areaServed": {
+        "@type": "City",
+        "name": "Ciudad de México"
+       }
+      }
+     },
+     {
+      "@type": "Offer",
+      "itemOffered": {
+       "@type": "Service",
+       "name": "Páginas web en 3D",
+       "description": "Recorridos, showrooms, maquetas digitales y productos en 3D que se exploran desde el navegador, también en celular.",
+       "serviceType": "Páginas web en 3D",
+       "provider": {
+        "@id": "https://www.nexusbotstudio.com/#negocio"
+       },
+       "areaServed": {
+        "@type": "City",
+        "name": "Ciudad de México"
+       }
+      }
+     },
+     {
+      "@type": "Offer",
+      "itemOffered": {
+       "@type": "Service",
+       "name": "Software a la medida",
+       "description": "Paneles de administración, cotizadores, automatizaciones e integraciones hechos para cada negocio.",
+       "serviceType": "Software a la medida",
+       "provider": {
+        "@id": "https://www.nexusbotstudio.com/#negocio"
+       },
+       "areaServed": {
+        "@type": "City",
+        "name": "Ciudad de México"
+       }
+      }
+     },
+     {
+      "@type": "Offer",
+      "itemOffered": {
+       "@type": "Service",
+       "name": "Ciberseguridad",
+       "description": "Protección de cuentas y accesos, sitios con cabeceras de seguridad, recuperación de dominios, correos y hosting.",
+       "serviceType": "Ciberseguridad",
+       "provider": {
+        "@id": "https://www.nexusbotstudio.com/#negocio"
+       },
+       "areaServed": {
+        "@type": "City",
+        "name": "Ciudad de México"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://www.nexusbotstudio.com/#sitio",
+   "url": "https://www.nexusbotstudio.com/",
+   "name": "Nexus Bot Studio",
+   "inLanguage": "es-MX",
+   "publisher": {
+    "@id": "https://www.nexusbotstudio.com/#negocio"
+   }
+  },
+  {
+   "@type": "WebPage",
+   "@id": "https://www.nexusbotstudio.com/#inicio",
+   "url": "https://www.nexusbotstudio.com/",
+   "name": "Nexus Bot Studio · Páginas web 3D, Google Ads y chatbots en CDMX",
+   "isPartOf": {
+    "@id": "https://www.nexusbotstudio.com/#sitio"
+   },
+   "about": {
+    "@id": "https://www.nexusbotstudio.com/#negocio"
+   },
+   "inLanguage": "es-MX",
+   "description": "Recorre la galería de los cuatro mundos de Nexus Bot Studio: páginas web, Google Ads, chatbots y maquetas 3D."
+  }
+ ]
+}

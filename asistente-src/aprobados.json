@@ -1,0 +1,130 @@
+{
+  "nota": "Datos que Josué aprobó. Cada entrada es el id del dato y la huella de su texto exacto (español e inglés). Si el texto cambia, deja de contar como aprobado. Se llena con: npm run aprobar -- <id> [<id> ...]",
+  "aprobados": [
+    {
+      "id": "nexus:que-es",
+      "huella": "74f2d3b08de423cb62bb8459775ae9cd88042ffb950f5c9b12003e23ec84ae80",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "servicios:lista",
+      "huella": "308a7f9099bb93809002cfca1610631b1ebeb414794d168e8aee4deef0b6218d",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "web:premium",
+      "huella": "b7c332b6518d0228a352c56804bd2b0831221b484f7d971915c9f810ba01b4a2",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "web:3d",
+      "huella": "991fce97358affbf76c173fa2a1676a19a1774ec72cf3be84001f848a01a659e",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "ads:servicio",
+      "huella": "ffc1541f568c624b4c34a0de811095291a9bfbaf46c58cc7993f9bfd92ba20e0",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "ads:planes",
+      "huella": "e0527e91fbd78fd8cbd1ddf5022321a2638824185f98e965e17d8863b580acf3",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "ads:incluye",
+      "huella": "c4b692878a91b9156220fc1b8743470e9e5f2a0727fd5a55ca22cdf1901e1749",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "precio:web",
+      "huella": "db9c83e5102705091ed43fe0f51cb0ff51529a273f3be53a9e373b4678e59b99",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "precio:general",
+      "huella": "c4f9d81352dc412527d65a409cfcb3a5f1e20b92fe455a0103e6e6aa45f77bdb",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "bot:servicio",
+      "huella": "3ee1bcdf789bd7a44c163b4e1f976404af164f60d434d3ba05c3cbb4a8a84fa1",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "auto:servicio",
+      "huella": "41c26c74cd41387b8ae0982ecff05e7b0fe7d1b800a7c7676016d476332dbe59",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "remoto",
+      "huella": "8bd2661b396038576910d74830a6a3d7c834fc96096c0de3bab186509ece0c50",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "contacto:whatsapp",
+      "huella": "0f212174ef7069ece9c6d9cc28f30fbf093a51b202e58903ccf94f9ae91da6d4",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "contacto:correo",
+      "huella": "0e9c60dabba7e41230fbdbfe613c03cfc21915565d972a55151fdf73e8d944f5",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "casos:portafolio",
+      "huella": "3e4939e1e956a488979117b5a2da1fdad2b78d65d6578ffcd658c003397a56a0",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "caso:cano",
+      "huella": "b2a3c0174bc53b6f03a11500213628bec3701467adb77d01ba96ae0fb59ad351",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "medicion",
+      "huella": "8f49858e95f1eb05d30fb929bb3bd205307698a1ee5f939be194a1c20155a9ca",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "garantia",
+      "huella": "0e15e27322ee55300f24a873f6246c6cb62c1839c68ab63df4b80813b59c116c",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "contrato",
+      "huella": "db376df76a7b2d39235b7e495a6d0549e6a081f0ba527dd1f5a0b4528619367d",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "diagnostico",
+      "huella": "662055b3d6728beeab9f45cc214394e54ce875fa44fdabc5270ab56d0a739af4",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "para-quien",
+      "huella": "de3b423cee5958735610318327c2cb809aed9c50b4f5f9b3f4e2009cff168a00",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "equipo",
+      "huella": "c83a95f5cb2a2be32927f1012cdf0d74b5c1628d9a249cb8b8397996fdb253f3",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "ciberseguridad",
+      "huella": "70bcca9c5f7b5c6b7f2da558fa6970732ebbcbfc494e65796839e00a3d76039b",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "seo",
+      "huella": "5174e88adc8f4c184ccbb7edc642c9cbcb497a7dcbadea04852ead02d13967a8",
+      "fecha": "2026-12-06"
+    },
+    {
+      "id": "proceso",
+      "huella": "902bb9593d25781230975f379910184c975616954685e0b99b7e846528824459",
+      "fecha": "2026-12-06"
+    }
+  ]
+}

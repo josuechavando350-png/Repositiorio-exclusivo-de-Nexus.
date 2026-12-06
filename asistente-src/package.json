@@ -1,0 +1,21 @@
+{
+  "name": "@nexus/asistente",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Asistente de nexusbotstudio.com: motor de Karsa con la capa de Nexus. Fuente, pruebas y armado; lo que se publica sale a /api/asistente y /asistente.",
+  "type": "module",
+  "engines": { "node": ">=22.18.0" },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"test/**/*.test.ts\"",
+    "build": "node --disable-warning=ExperimentalWarning scripts/build.ts",
+    "aprobar": "node --disable-warning=ExperimentalWarning scripts/aprobar.ts",
+    "csp": "node --disable-warning=ExperimentalWarning scripts/csp.ts",
+    "verify": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0"
+  }
+}

@@ -1,0 +1,25 @@
+// www.nexusbotstudio.com en Cloudflare: el sitio estático y el asistente en un solo Worker.
+// Secretos del asistente (nunca en el repo):
+//   npx wrangler secret put ASISTENTE_SECRETO     obligatorio, 32+ caracteres al azar
+//   npx wrangler secret put ASISTENTE_ADMIN       para leer las preguntas sin respuesta
+//   npx wrangler secret put ANTHROPIC_API_KEY     opcional
+//   npx wrangler secret put UPSTASH_REDIS_REST_URL y UPSTASH_REDIS_REST_TOKEN   opcional
+{
+  "name": "nexusbotstudio",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "none",
+    "run_worker_first": true
+  },
+  "routes": [
+    { "pattern": "www.nexusbotstudio.com", "custom_domain": true },
+    { "pattern": "nexusbotstudio.com", "custom_domain": true }
+  ],
+  "workers_dev": false,
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
+}

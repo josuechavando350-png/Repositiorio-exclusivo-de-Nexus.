@@ -1,0 +1,9 @@
+{
+  "name": "@nexus/galeria",
+  "private": true,
+  "type": "module",
+  "description": "La galería 3D de nexusbotstudio.com: fuente y armado. Lo que se publica sale a /js, /models y /poster.",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "three": "0.170.0" },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}
