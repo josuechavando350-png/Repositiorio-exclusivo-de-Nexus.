@@ -77,7 +77,10 @@ const WAN = 'https://wa.me/525643994476?text=';
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); }
 catch (e) { $('ld').classList.add('off'); const p = document.createElement('p'); p.className = 'nogl'; p.append('Tu navegador no puede mostrar la galería 3D. '); const a = document.createElement('a'); a.href = WA; a.textContent = 'Escríbenos por WhatsApp'; p.append(a, '.'); document.body.append(p); throw e; }
-renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.7 : 2));
+/* primero una versión ligera (menos pixeles) para que la entrada vaya suave; la nitidez completa llega
+   en cuanto la cámara se detiene en la sala */
+const PR_FULL = Math.min(devicePixelRatio, mobile ? 1.7 : 2), PR_LIGHT = Math.min(PR_FULL, mobile ? 1.05 : 1.25), LOD = { full: false, still: 0 };
+renderer.setPixelRatio(PR_LIGHT);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .65;
 let POSTER_READY = false;
@@ -619,7 +622,7 @@ function quality(dt) {
   const med = QL.s.sort((a, b) => a - b)[60]; QL.s.length = 0;
   if (med > .026) {
     QL.lvl++;
-    if (QL.lvl === 1) { renderer.setPixelRatio(Math.min(devicePixelRatio, 1.4)); resize(); }
+    if (QL.lvl === 1 && LOD.full) { renderer.setPixelRatio(Math.min(devicePixelRatio, 1.4)); resize(); }
     if (QL.lvl === 2) { mirror.visible = false; M.floor.opacity = 1; M.floor.transparent = false; M.floor.needsUpdate = true; if (window.__dust) window.__dust.geometry.setDrawRange(0, 300); }
   }
 }
@@ -802,6 +805,9 @@ function frame(now) {
   }
   { const fb = $('wa'), shown = $('ld').classList.contains('off');
     if (fb) { fb.classList.toggle('on', shown); fb.classList.toggle('g-world', WD.open); fb.classList.toggle('g-hub', !WD.open && uiHub); fb.classList.toggle('g-room', !WD.open && !uiHub); } }
+  if (!LOD.full && started && !POSTER.on && mode === 'hub' && !g && !WD.open && Math.abs(nav3.w) < .01 && Math.abs(nav3.v) < .01 && Math.abs(nav3.dT - nav3.d) < .01) {
+    LOD.still += dt; if (LOD.still > .5) { LOD.full = true; renderer.setPixelRatio(QL.lvl >= 1 ? Math.min(PR_FULL, 1.4) : PR_FULL); resize(); QL.t0 = performance.now(); }
+  } else if (!LOD.full) LOD.still = 0;
   if (POSTER.on && started) { POSTER.t += dt; const S = sculpts[cur]; if (POSTER.intro ? POSTER.t > .12 : (POSTER.touched || POSTER.t > 9 || (S && S.solid && POSTER.t > .4 && !FADES.length))) posterOff(); }
   if (!WD.full) renderer.render(scene, cam);
   requestAnimationFrame(frame);
@@ -842,4 +848,4 @@ async function start() {
   const after = window.__nxAfter; window.__nxAfter = null; if (typeof after === 'function') setTimeout(() => after({ enter, goTo }), 60);
 }
 built = true; prog(); setTimeout(() => { if (!started) start(); }, 3500);
-window.__nx = { enter, leave, goTo, get mode() { return mode; }, nav: nav3, skip: skipIntro, cam, scene, posterOff, introAt: k => { act = null; mode = 'intro'; introAt(k); }, get solid() { return sculpts.filter(s => s.solid).length; }, get QL() { return QL.lvl; } };
+window.__nx = { enter, leave, goTo, get mode() { return mode; }, nav: nav3, skip: skipIntro, cam, scene, posterOff, introAt: k => { act = null; mode = 'intro'; introAt(k); }, get solid() { return sculpts.filter(s => s.solid).length; }, get QL() { return QL.lvl; }, get pr() { return renderer.getPixelRatio(); } };

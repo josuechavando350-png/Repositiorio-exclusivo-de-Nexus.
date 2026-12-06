@@ -6,6 +6,9 @@
 import { CSP } from "./asistente-src/generado/csp.js";
 import { route } from "./asistente-src/server/api.ts";
 import { memoryRedis, redisFromEnv } from "./asistente-src/server/redis.ts";
+import { almacenRedis } from "./asistente-src/server/almacen.ts";
+// El Durable Object donde el asistente guarda lo suyo (ver asistente-src/server/almacen.ts).
+export { Almacen } from "./asistente-src/server/almacen.ts";
 
 const CANONICAL = "www.nexusbotstudio.com";
 
@@ -23,17 +26,18 @@ const SECURITY = {
 // 404 propia con los colores del sitio (#070707, #E8E8E5, acento #FC3A12) y un enlace al inicio.
 const NOT_FOUND = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#070707"><title>Página no encontrada · Nexus Bot Studio</title><style>html{background:#070707;color:#E8E8E5;font:16px/1.5 ui-monospace,"IBM Plex Mono",SFMono-Regular,Menlo,Consolas,monospace}body{min-height:100svh;margin:0;display:grid;place-content:center;gap:18px;padding:30px}p{margin:0;color:#909090}h1{margin:0;font:600 clamp(28px,7vw,56px)/1.05 system-ui,sans-serif;letter-spacing:-.02em}a{color:#FC3A12;text-decoration:none;border-bottom:1px solid currentColor;justify-self:start}a:hover{color:#E8E8E5}</style></head><body><p>404</p><h1>Esta página no existe.</h1><a href="/">Volver al inicio</a></body></html>`;
 
-// Sin Upstash, cada instancia lleva su propia cuenta del límite por red: sirve, pero es más laxa.
+// Upstash si está configurado; si no, el Durable Object; y si tampoco, la memoria de la instancia.
 let isolateRedis = null;
 
 function assistantDeps(env) {
   const vars = {};
   for (const [k, v] of Object.entries(env)) if (typeof v === "string") vars[k] = v;
-  isolateRedis ??= redisFromEnv(vars, fetch) ?? memoryRedis();
+  // El enlace al Durable Object vale solo para esta petición: se crea cada vez (es barato).
+  const redis = env.ALMACEN && !vars.UPSTASH_REDIS_REST_URL && !vars.KV_REST_API_URL ? almacenRedis(env.ALMACEN) : (isolateRedis ??= redisFromEnv(vars, fetch) ?? memoryRedis());
   return {
     env: vars,
     now: Date.now,
-    redis: isolateRedis,
+    redis,
     fetch,
     // Cloudflare pone la IP real y el visitante no puede falsificarla. Nunca se guarda: solo una huella de su red.
     clientIp: (req) => req.headers.get("cf-connecting-ip") ?? "desconocida",

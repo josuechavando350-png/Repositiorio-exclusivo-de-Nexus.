@@ -20,6 +20,8 @@
     { "pattern": "www.nexusbotstudio.com", "custom_domain": true },
     { "pattern": "nexusbotstudio.com", "custom_domain": true }
   ],
+  "durable_objects": { "bindings": [{ "name": "ALMACEN", "class_name": "Almacen" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Almacen"] }],
   "workers_dev": false,
   "observability": { "enabled": true, "logs": { "invocation_logs": false } }
 }

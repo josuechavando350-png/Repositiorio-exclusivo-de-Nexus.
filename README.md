@@ -8,7 +8,7 @@ nexusbotstudio.com); Vercel ya no sirve el dominio.
 
 - `index.html` la galería. Aparece al instante con un póster real de la sala (`poster/`, uno por mundo
   y por hora del día) y la sala 3D (`js/galeria.<huella>.js`) arranca después de cargar o al primer toque.
-- `aviso-de-privacidad.html` el aviso de privacidad.
+- `aviso-de-privacidad.html` el aviso de privacidad. `pendientes.html` (privada, sin indexar) las preguntas que el asistente no supo contestar.
 - `fonts/` Archivo e Inter propias (sin Google Fonts). `img/`, `tex/`, `models/` lo que usa la sala 3D;
   cada modelo va también como `.glb.br` (ya comprimido) y el Worker lo manda tal cual.
 - `asistente/` el botón y la ventana del asistente (los arma `asistente-src`).
@@ -39,7 +39,10 @@ GitHub → este repositorio, rama `main`, comando de build vacío y comando de d
 
 ## Secretos del asistente
 
-Viven en Cloudflare, nunca en el repo: `ASISTENTE_SECRETO` (obligatorio) y `ASISTENTE_ADMIN`
-(para leer las preguntas sin respuesta). Opcionales: `ANTHROPIC_API_KEY`, y `UPSTASH_REDIS_REST_URL`
-con `UPSTASH_REDIS_REST_TOKEN` para que el límite por red y las preguntas pendientes se guarden entre
-instancias. Ver `asistente-src/README.md`.
+Viven en Cloudflare, nunca en el repo: `ASISTENTE_SECRETO` (obligatorio) y `ASISTENTE_ADMIN` (la clave
+para leer las preguntas sin respuesta). Opcional: `ANTHROPIC_API_KEY`.
+
+Lo que el asistente guarda (límite por red, lo que aprende, la memoria con consentimiento y las
+preguntas sin respuesta) vive en el Durable Object `Almacen` del mismo Worker. Las preguntas sin
+respuesta se leen desde el celular en `https://www.nexusbotstudio.com/pendientes#clave=<ASISTENTE_ADMIN>`
+(la clave va después del #, así no viaja a ningún servidor). Ver `asistente-src/README.md`.

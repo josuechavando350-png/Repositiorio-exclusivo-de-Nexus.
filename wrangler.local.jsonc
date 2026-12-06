@@ -12,6 +12,8 @@
     "not_found_handling": "none",
     "run_worker_first": true
   },
+  "durable_objects": { "bindings": [{ "name": "ALMACEN", "class_name": "Almacen" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Almacen"] }],
   "workers_dev": true,
   "vars": {
     "ASISTENTE_VISTA_PREVIA": "0",
