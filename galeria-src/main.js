@@ -354,8 +354,10 @@ for (const [i, W] of WORLDS.entries()) {
   await pause();
 }
 
-{ const h0 = WORLDS.findIndex(w => w.id === location.hash.slice(1).replace('paloma', 'grulla')), f = h0 < 0 ? 0 : h0;
-  const order = [f, (f + 1) % 4, (f + 3) % 4, (f + 2) % 4];
+/* la toma de entrada siempre termina frente a La Grulla, así que su escultura va primero; si la
+   dirección trae otro mundo, ese sigue, porque la cámara va hacia él en cuanto acaba la toma */
+{ const h0 = WORLDS.findIndex(w => w.id === location.hash.slice(1).replace('paloma', 'grulla'));
+  const order = [0, 1, 3, 2]; if (h0 > 0) { order.splice(order.indexOf(h0), 1); order.splice(1, 0, h0); }
   const idle = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 2500 }) : setTimeout(r, 900)));
   const still = () => !POSTER_ON() && typeof mode !== 'undefined' && mode !== 'intro' && Math.abs(nav3.w) < .01 && Math.abs(nav3.v) < .01 && Math.abs(nav3.dT - nav3.d) < .01 && !g;
   const calm = async () => { do { await new Promise(r => setTimeout(r, 700)); } while (!still()); await idle(); };
@@ -473,13 +475,16 @@ function introAt(k) {
   cp.pos.set(-d.x * r, 1.05 + .55 * smooth(0, .6, u), -d.z * r);
   cp.look.copy(cp.pos).addScaledVector(d, Math.cos(pitch)).add(V(0, Math.sin(pitch), 0));
 }
-function intro(done) { INTRO.k = 0; run(9000, k => { INTRO.k = k; introAt(k); }, done); }
-/* si el visitante toca durante la toma, la toma termina sola en menos de un segundo y le entrega el control */
-const INTRO = { k: 0, fast: false };
+function intro(done) { INTRO.k = 0; run(9000, k => { INTRO.k = k; introAt(k); if (INTRO.want && k >= INTRO_HOLD) fastIntro(); }, done); }
+/* Si el visitante toca durante la toma, la toma se apura y le entrega el control en un segundo, pero
+   nunca antes de que la cámara haya subido a mirar la celosía del techo: ese momento siempre se ve. */
+const INTRO = { k: 0, fast: false, want: false }, INTRO_HOLD = .55;
 function fastIntro() {
-  if (mode !== 'intro' || !act || INTRO.fast) return; INTRO.fast = true;
+  if (mode !== 'intro' || !act || INTRO.fast) return;
+  if (INTRO.k < INTRO_HOLD) { INTRO.want = true; return; }
+  INTRO.fast = true;
   const k0 = INTRO.k, done = act.done; $('intro').classList.add('off');
-  run(850, kk => { const k = k0 + (1 - k0) * (1 - Math.pow(1 - kk, 3)); INTRO.k = k; introAt(k); }, done);
+  run(1100, kk => { const k = k0 + (1 - k0) * (1 - Math.pow(1 - kk, 3)); INTRO.k = k; introAt(k); }, done);
 }
 
 /* ---------- interfaz ---------- */
@@ -836,10 +841,11 @@ async function start() {
   renderer.shadowMap.needsUpdate = true; QL.t0 = performance.now(); requestAnimationFrame(frame);
   const h = location.hash.slice(1).replace('paloma', 'grulla'), k = WORLDS.findIndex(w => w.id === h);
   $('ld').classList.add('off');
-  if (k < 0 && !window.__nxAfter) {
-    // la toma de entrada: arranca exactamente donde está el póster, y si el visitante ya tocó, se acelera
+  if (!window.__nxAfter) {
+    // La toma de entrada pasa en cada visita y arranca exactamente donde está el póster. La dirección
+    // guarda el último mundo (#castor…), así que eso ya no la salta: solo dice a qué mundo ir al final.
     POSTER.intro = true; showHubUI(false); $('gcue').classList.remove('on', 'hub'); document.documentElement.classList.remove('intro-mode'); intro(endIntro); introAt(0);
-    if (window.__nxTouched) setTimeout(fastIntro, 120);
+    if (k > 0) WD.next = k;
     setTimeout(() => $('intro').classList.add('off'), 2600);
   } else {
     $('intro').classList.add('off');
