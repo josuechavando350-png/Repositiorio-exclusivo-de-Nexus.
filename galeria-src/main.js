@@ -79,9 +79,15 @@ try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powe
 catch (e) { $('ld').classList.add('off'); const p = document.createElement('p'); p.className = 'nogl'; p.append('Tu navegador no puede mostrar la galería 3D. '); const a = document.createElement('a'); a.href = WA; a.textContent = 'Escríbenos por WhatsApp'; p.append(a, '.'); document.body.append(p); throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.7 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .74;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .65;
+let POSTER_READY = false;
+const POSTER_ON = () => !POSTER_READY || POSTER.on;
+/* la sala se arma por partes, cediendo el turno al navegador entre una y otra: el teléfono nunca se congela */
+const pause = () => new Promise(r => setTimeout(r, 0));
+let built = false;
 const scene = new THREE.Scene();
 { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .42; }
+await pause();
 const cam = new THREE.PerspectiveCamera(55, 1, .05, 120);
 
 /* ---------- materiales reales (texturas CC0 de Poly Haven) ---------- */
@@ -143,6 +149,7 @@ const TW = 2.4, TF = 4.2, TS = 1.1;
     scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xdfe7ff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: .85, depthWrite: false }))); }
 }
 scene.background = new THREE.Color(0x0a0a0a);
+await pause();
 
 /* ---------- rotonda ---------- */
 const RAD = 5.2, WH = 5.6, PR = 1.6, PRO = 1.8, PCY = 1.78, TIN = RAD - .32, TOUT = RAD + .5, SK = 1.7, SLS = .48;
@@ -176,6 +183,7 @@ const dirOf = a => V(Math.sin(a), 0, -Math.cos(a));
   const coveL = new THREE.PointLight(LT.coveC, LT.cove, 9, 1.4); coveL.position.set(0, WH - .9, 0); scene.add(coveL);
 }
 
+await pause();
 /* ---------- cuadros vivos: el río fluye, el rayo titila, la luz de las dunas se mueve ---------- */
 const TIME = { value: 0 }, artMats = [];
 function artMat(map, i) {
@@ -249,9 +257,9 @@ function loadModel(id) {
 const RW = 6.4, RD = 8.4, RH = 5.0, SZ = 5.2;
 const loader = new THREE.TextureLoader(), sculpts = [], portals = [];
 const contactT = tex(256, 256, (c, w, h) => { const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); }, false);
-let loaded = 0; const FADES = [];
+var loaded = 0; const FADES = [];
 const RFLOOR = new THREE.MeshLambertMaterial({ color: 0x0a0908, transparent: true, opacity: .86 });   // piso oscuro de las salas: reflejo tenue, sin brillo quemado del sol
-WORLDS.forEach((W, i) => {
+for (const [i, W] of WORLDS.entries()) {
   const G = new THREE.Group(); G.rotation.y = -ANG[i]; scene.add(G);
   // túnel redondo
   const L = TOUT - TIN + .02;
@@ -340,12 +348,16 @@ WORLDS.forEach((W, i) => {
   // luz suave del tragaluz
   const sp = new THREE.SpotLight(0xffe2c4, 70, 9, .62, .9, 1.6); sp.position.set(0, RH + .2, sz + .6); sp.target.position.set(0, .8, sz); G.add(sp, sp.target);
   G.traverse(o => { if (o.isMesh && !portals.includes(o)) { o.receiveShadow = false; o.castShadow = false; } });
-});
+  await pause();
+}
 
 { const h0 = WORLDS.findIndex(w => w.id === location.hash.slice(1).replace('paloma', 'grulla')), f = h0 < 0 ? 0 : h0;
   const order = [f, (f + 1) % 4, (f + 3) % 4, (f + 2) % 4];
-  (async () => { for (const k of order) { try { await sculpts[k].load(); } catch (e) {} } })(); }
+  const idle = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 2500 }) : setTimeout(r, 900)));
+  const calm = async () => { while (POSTER_ON()) await new Promise(r => setTimeout(r, 300)); await new Promise(r => setTimeout(r, 1200)); await idle(); };
+  (async () => { for (const [n, k] of order.entries()) { if (n > 0) await calm(); try { await sculpts[k].load(); } catch (e) {} } })(); }
 
+await pause();
 /* ---------- luces ---------- */
 const sunDir = V(-.34, .9, .27).normalize();
 const sun = new THREE.DirectionalLight(LT.sun, LT.sunI);
@@ -401,6 +413,7 @@ const latFn = `float bars(vec3 wp){ vec3 q = wp + sd * ((top - .35 - wp.y) / sd.
   band.position.y = WH - .3; scene.add(band);
 }
 
+await pause();
 /* ---------- cámara que camina, guiada por el dedo ---------- */
 const EYE = 1.6, HUBR = 1.35, STEP = Math.PI / 2, UP = V(0, 1, 0), NW = 4, IX = [0, 1, 2, 3];
 const rightOf = a => V(Math.cos(a), 0, Math.sin(a));
@@ -558,7 +571,9 @@ addEventListener('wheel', e => { if (mode !== 'hub' || WD.open || (e.target && e
   }
   nav3.spin = false; nav3.thT = snapTh(nav3.th); nav3.dT = clamp(nav3.dT + clamp(e.deltaY, -120, 120) * .00055, 0, 2);
 }, { passive: false });
-addEventListener('deviceorientation', e => { if (e.gamma == null) return; lookT = { x: Math.max(-1, Math.min(1, -e.gamma / 35)), y: 0 }; });
+/* inclinar el teléfono mueve la vista un poco, siempre respecto a cómo lo sostienes: si lo dejas quieto, la vista vuelve al centro */
+let tilt0 = null;
+addEventListener('deviceorientation', e => { if (e.gamma == null) return; if (tilt0 === null) tilt0 = e.gamma; tilt0 += (e.gamma - tilt0) * .025; lookT = { x: Math.max(-1, Math.min(1, -(e.gamma - tilt0) / 30)) * .55, y: 0 }; });
 
 /* ---------- sonido: pasos en mármol, eco de la cúpula, tono al llegar (se activa con el primer toque) ---------- */
 const SND = { ac: null, on: true, dry: null, send: null, air: null, room: null };
@@ -589,13 +604,16 @@ addEventListener('pointerdown', () => { if (mode !== 'hub') return; audioInit();
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} };
 
 /* ---------- calidad automática según lo que aguante el teléfono ---------- */
-const QL = { lvl: 0, acc: 0, n: 0, t0: 0 };
+const QL = { lvl: 0, s: [], t0: 0 };
 function quality(dt) {
-  if (mode !== 'hub' || QL.lvl >= 2 || window.__noQL) return; QL.acc += dt; QL.n++;
-  if (QL.n < 90) return; const avg = QL.acc / QL.n; QL.acc = 0; QL.n = 0;
-  if (avg > .026) {
+  if (mode !== 'hub' || QL.lvl >= 2 || window.__noQL || !started) return;
+  // el arranque y la llegada de cada escultura traen cuadros lentos que no dicen nada del teléfono
+  if (POSTER.on || FADES.length || performance.now() - QL.t0 < 4000) { QL.s.length = 0; return; }
+  QL.s.push(dt); if (QL.s.length < 120) return;
+  const med = QL.s.sort((a, b) => a - b)[60]; QL.s.length = 0;
+  if (med > .026) {
     QL.lvl++;
-    if (QL.lvl === 1) { renderer.setPixelRatio(Math.min(devicePixelRatio, 1.2)); resize(); }
+    if (QL.lvl === 1) { renderer.setPixelRatio(Math.min(devicePixelRatio, 1.4)); resize(); }
     if (QL.lvl === 2) { mirror.visible = false; M.floor.opacity = 1; M.floor.transparent = false; M.floor.needsUpdate = true; if (window.__dust) window.__dust.geometry.setDrawRange(0, 300); }
   }
 }
@@ -785,7 +803,7 @@ function frame(now) {
 
 /* ---------- arranque ---------- */
 const NL = WORLDS.length * 2;
-const prog = () => { const total = NL + created, done = loaded + (created - pending); $('ldb').style.transform = `scaleX(${Math.min(1, .15 + done / total * .85)})`; if (pending === 0) start(); };
+function prog() { if (!built) return; if (pending === 0) start(); }
 let started = false;
 function endIntro() { mode = 'hub'; Object.assign(nav3, { th: 0, thT: 0, w: 0, spin: false, d: 0, dT: 0, v: 0, orb: 0, orbT: 0, auto: null }); }
 function skipIntro() { if (mode !== 'intro') return; act = null; $('intro').classList.add('off'); endIntro(); }
@@ -793,15 +811,20 @@ function skipIntro() { if (mode !== 'intro') return; act = null; $('intro').clas
    sala 3D está lista se queda en ese mismo mundo, y el póster se desvanece en cuanto la escultura de
    ese mundo terminó de aparecer, o antes si el visitante ya está moviendo la galería. */
 const POSTER = { on: !!$('poster'), t: 0, touched: false };
+POSTER_READY = true;
 function posterOff() { if (!POSTER.on) return; POSTER.on = false; const p = $('poster'); p.classList.add('off'); document.documentElement.classList.add('live'); setTimeout(() => p.remove(), 1200); }
 cv.addEventListener('pointerdown', () => { POSTER.touched = true; }, { capture: true });
-function start() {
-  if (started) return; started = true;
-  renderer.compile(scene, cam); renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame);
+async function start() {
+  if (started || !built) return; started = true;
+  try { await renderer.compileAsync(scene, cam); } catch (e) { renderer.compile(scene, cam); }
+  // las texturas suben a la tarjeta de video de pocas en pocas, no todas en el primer cuadro
+  const texs = new Set(); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap', 'alphaMap', 'emissiveMap', 'metalnessMap']) if (m[k] && m[k].isTexture) texs.add(m[k]); });
+  let n = 0; for (const t of texs) { try { renderer.initTexture(t); } catch (e) {} if (++n % 3 === 0) await pause(); }
+  renderer.shadowMap.needsUpdate = true; QL.t0 = performance.now(); requestAnimationFrame(frame);
   const h = location.hash.slice(1).replace('paloma', 'grulla'), k = Math.max(0, WORLDS.findIndex(w => w.id === h));
   $('ld').classList.add('off'); $('intro').classList.add('off');
   mode = 'hub'; Object.assign(nav3, { w: 0, spin: false, d: 0, dT: 0, v: 0, orb: 0, orbT: 0, auto: null }); nav3.th = nav3.thT = (k === 3 ? -1 : k) * STEP;
   const after = window.__nxAfter; window.__nxAfter = null; if (typeof after === 'function') setTimeout(() => after({ enter, goTo }), 60);
 }
-prog(); setTimeout(() => { if (!started) start(); }, 3500);
-window.__nx = { enter, leave, goTo, get mode() { return mode; }, nav: nav3, skip: skipIntro, cam, scene, posterOff };
+built = true; prog(); setTimeout(() => { if (!started) start(); }, 3500);
+window.__nx = { enter, leave, goTo, get mode() { return mode; }, nav: nav3, skip: skipIntro, cam, scene, posterOff, get solid() { return sculpts.filter(s => s.solid).length; }, get QL() { return QL.lvl; } };

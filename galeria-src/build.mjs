@@ -14,7 +14,7 @@ const site = join(here, "..");
 mkdirSync(join(site, "js"), { recursive: true });
 const out = await build({
   entryPoints: [join(here, "main.js")],
-  bundle: true, minify: true, format: "esm", target: ["es2020", "safari15"], write: false, legalComments: "none", logLevel: "warning",
+  bundle: true, minify: true, format: "esm", target: ["es2022", "safari15"], write: false, legalComments: "none", logLevel: "warning",
   alias: { "three/addons": "three/examples/jsm" },
 });
 const code = out.outputFiles[0].contents;
