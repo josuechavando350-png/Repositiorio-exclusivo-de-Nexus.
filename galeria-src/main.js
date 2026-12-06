@@ -475,7 +475,15 @@ function introAt(k) {
   cp.pos.set(-d.x * r, 1.05 + .55 * smooth(0, .6, u), -d.z * r);
   cp.look.copy(cp.pos).addScaledVector(d, Math.cos(pitch)).add(V(0, Math.sin(pitch), 0));
 }
-function intro(done) { INTRO.k = 0; run(9000, k => { INTRO.k = k; introAt(k); if (INTRO.want && k >= INTRO_HOLD) fastIntro(); }, done); }
+/* El póster se acerca despacio desde que aparece (lo anima poster.js), así que la página nunca se ve
+   congelada mientras la sala 3D se prepara. La cámara toma ese mismo acercamiento al relevarlo, por eso
+   el cambio no se nota, y lo va soltando durante la toma hasta quedar normal al llegar a la sala. */
+function posterZoom() {
+  const P = window.__nxPoster, a = P && P.zoom; if (!a || a.playState === 'idle') return 1;
+  const p = a.effect.getComputedTiming().progress; return 1 + (P.zs - 1) * (p == null ? 1 : p);
+}
+function introZoom(k) { const z = 1 + (posterZoom() - 1) * (1 - smooth(.3, .92, ease(k))); if (Math.abs(cam.zoom - z) > 1e-5) { cam.zoom = z; cam.updateProjectionMatrix(); } }
+function intro(done) { INTRO.k = 0; run(9000, k => { INTRO.k = k; introAt(k); introZoom(k); if (INTRO.want && k >= INTRO_HOLD) fastIntro(); }, done); }
 /* Si el visitante toca durante la toma, la toma se apura y le entrega el control en un segundo, pero
    nunca antes de que la cámara haya subido a mirar la celosía del techo: ese momento siempre se ve. */
 const INTRO = { k: 0, fast: false, want: false }, INTRO_HOLD = .55;
@@ -484,7 +492,7 @@ function fastIntro() {
   if (INTRO.k < INTRO_HOLD) { INTRO.want = true; return; }
   INTRO.fast = true;
   const k0 = INTRO.k, done = act.done; $('intro').classList.add('off');
-  run(1100, kk => { const k = k0 + (1 - k0) * (1 - Math.pow(1 - kk, 3)); INTRO.k = k; introAt(k); }, done);
+  run(1100, kk => { const k = k0 + (1 - k0) * (1 - Math.pow(1 - kk, 3)); INTRO.k = k; introAt(k); introZoom(k); }, done);
 }
 
 /* ---------- interfaz ---------- */
@@ -822,7 +830,7 @@ function frame(now) {
 const NL = WORLDS.length * 2;
 function prog() { if (!built) return; if (pending === 0) start(); }
 let started = false;
-function endIntro() { mode = 'hub'; Object.assign(nav3, { th: 0, thT: 0, w: 0, spin: false, d: 0, dT: 0, v: 0, orb: 0, orbT: 0, auto: null }); }
+function endIntro() { mode = 'hub'; if (cam.zoom !== 1) { cam.zoom = 1; cam.updateProjectionMatrix(); } Object.assign(nav3, { th: 0, thT: 0, w: 0, spin: false, d: 0, dT: 0, v: 0, orb: 0, orbT: 0, auto: null }); }
 function skipIntro() { if (mode !== 'intro') return; act = null; $('intro').classList.add('off'); endIntro(); }
 /* La página ya se ve desde el primer instante con una foto real de la galería (el póster). Cuando la
    sala 3D está lista se queda en ese mismo mundo, y el póster se desvanece en cuanto la escultura de
@@ -844,7 +852,7 @@ async function start() {
   if (!window.__nxAfter) {
     // La toma de entrada pasa en cada visita y arranca exactamente donde está el póster. La dirección
     // guarda el último mundo (#castor…), así que eso ya no la salta: solo dice a qué mundo ir al final.
-    POSTER.intro = true; showHubUI(false); $('gcue').classList.remove('on', 'hub'); document.documentElement.classList.remove('intro-mode'); intro(endIntro); introAt(0);
+    POSTER.intro = true; showHubUI(false); $('gcue').classList.remove('on', 'hub'); document.documentElement.classList.remove('intro-mode'); intro(endIntro); introAt(0); introZoom(0);
     if (k > 0) WD.next = k;
     setTimeout(() => $('intro').classList.add('off'), 2600);
   } else {

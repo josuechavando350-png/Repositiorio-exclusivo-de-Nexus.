@@ -3,7 +3,7 @@ Arma ../index.html (la galería publicada) a partir de la galería de diseño (l
 artifact): mismo diseño, pero con fuentes propias, sin CDN, con póster para el primer instante y la
 sala 3D cargando después. Uso: python3 pagina.py <galeria-de-diseño/index.html>
 """
-import json, re, sys
+import json, os, re, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -90,7 +90,7 @@ body = body.replace('<h2>El Pulpo · Chatbots</h2><p>Asistentes que atienden tu 
   '<h2>El Pulpo · Chatbots</h2><p>Asistentes que atienden tu página, WhatsApp y citas a cualquier hora.</p>\n  <h2>El Castor · Maquetas y experiencias 3D</h2><p>Maquetas 3D interactivas para desarrollos, arquitectura y productos, y experiencias web 3D como esta galería.</p>\n  <p><a href="/aviso-de-privacidad">Aviso de privacidad</a></p>', 1)
 
 poster_js = (HERE / "poster.js").read_text().strip()
-boot_js = (HERE / "arranque.js").read_text().strip().replace("@@ESPERA@@", "2500")
+boot_js = (HERE / "arranque.js").read_text().strip().replace("@@ESPERA@@", os.environ.get("NX_ESPERA", "2500"))
 body = body.replace("@@POSTER@@", poster_js).replace("@@BOOT@@", boot_js)
 
 old = (SITE / "index.html").read_text() if (SITE / "index.html").exists() else ""
