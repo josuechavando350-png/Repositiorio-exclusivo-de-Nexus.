@@ -86,11 +86,11 @@ export default {
       });
     }
     const out = secure(res);
-    if (/\.(jpg|jpeg|png|webp|avif|glb)$/i.test(url.pathname) && res.ok) {
+    if (/\.(jpg|jpeg|png|webp|avif|glb|mp4)$/i.test(url.pathname) && res.ok) {
       out.headers.set("Cache-Control", "public, max-age=604800");
     }
-    // Fuentes y la sala 3D (su nombre cambia con cada versión): caché de un año.
-    if ((/^\/fonts\/.+\.woff2$/.test(url.pathname) || /^\/js\/galeria\.[0-9a-f]+\.js$/.test(url.pathname)) && res.ok) {
+    // Fuentes y los archivos con huella en el nombre (cambian con cada versión): caché de un año.
+    if ((/^\/fonts\/.+\.woff2$/.test(url.pathname) || /^\/(js|css)\/(galeria|estudio)\.[0-9a-f]+\.(js|css)$/.test(url.pathname)) && res.ok) {
       out.headers.set("Cache-Control", "public, max-age=31536000, immutable");
     }
     // Los archivos del asistente cambian de contenido con cada versión: se revalidan siempre.
