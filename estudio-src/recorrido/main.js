@@ -124,7 +124,7 @@ function build() {
   const marmol = pbrTex("pedestal.webp", false);
 
   // muros, paneles y pedestales: la geometría de Blender con sus UV de luz
-  new GLTFLoader().load(`${TEX}sala.glb`, (g) => {
+  new GLTFLoader().load(`${TEX}sala.json`, (g) => {
     g.scene.traverse((o) => {
       if (!o.isMesh) return;
       const n = o.name;
