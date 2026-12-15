@@ -96,6 +96,7 @@ html = f'''<!DOCTYPE html>
   <img id="still" src="/estudio/inicio.webp" width="1672" height="941" alt="El estudio de Nexus Bot Studio: muro de mármol negro con el logo NX" fetchpriority="high" decoding="async">
   <canvas id="gl" aria-hidden="true"></canvas>
 </div>
+<div class="grano" aria-hidden="true"></div>
 <div class="spots">{spots}</div>
 <div class="shade-top"></div>
 <div class="bar" id="bar"></div>

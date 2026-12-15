@@ -14,8 +14,11 @@ nexusbotstudio.com); Vercel ya no sirve el dominio.
   el nombre). Aparece al instante con la imagen del logo y luego entra la sala 3D (three.js, sin CDN): un cuarto
   cuadrado donde la cámara camina de lado frente a los muros y da la vuelta en cada esquina, sin fin. El muro del
   logo es su imagen exacta; las esculturas son su recorte con relieve (mapa de profundidad) sobre pedestales de
-  mármol, frente a paneles de concreto con la luz de los focos. Fuente en `estudio-src/recorrido/` (`node build.mjs`
-  arma `estudio-src/estudio.js`, luego `python3 estudio-src/armar.py`). Texturas en `estudio/3d/`.
+  mármol, frente a paneles de concreto. La luz es real: la sala se arma en Blender (`estudio-src/capas/sala.py`)
+  y Cycles hornea los focos, rebotes y sombras en mapas de luz (`estudio/3d/lm-*.webp`, geometría en `sala.glb`);
+  los materiales son PBR (Poly Haven, CC0) con su color ajustado al de las imágenes, y el piso pulido refleja.
+  Fuente en `estudio-src/recorrido/` (`node build.mjs` arma `estudio-src/estudio.js`, luego
+  `python3 estudio-src/armar.py`). Texturas en `estudio/3d/`.
   `?s=19.7` deja la cámara fija en ese punto del camino (metros) para revisarlo.
 - `estudio-src/capas/` cómo se sacaron la profundidad (Depth Anything V2 en CPU), los recortes de las esculturas y las texturas.
 - La galería anterior: `poster/`, `js/galeria.<huella>.js`, `img/`, `tex/` y `models/` (ya no los usa `index.html`).

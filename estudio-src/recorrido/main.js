@@ -5,6 +5,7 @@
 // sobre pedestales de mármol, frente a paneles de concreto con la luz de los focos del techo.
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const d = document, de = d.documentElement;
 const ROOT = new URL("../", (d.currentScript && d.currentScript.src) || location.href).href;
@@ -75,101 +76,137 @@ const tex = (f, rep) => {
   return t;
 };
 
-// luz de los focos del techo sobre un muro: conos que bajan cada 3 m
-const LUZ = `
-float focos(float a, float y){
-  float k = a / 3.0 - 0.5; float dx = (k - floor(k + 0.5)) * 3.0;
-  float t = max(H - y, 0.0);
-  float cono = exp(-pow(dx / (0.18 + 0.36 * t), 2.0)) * smoothstep(0.02, 0.45, t) * exp(-t / 2.4);
-  return 0.32 + 3.6 * cono;
-}`;
-function muro(map, rep, tono = 1, lado = 0.55) {
+// luz horneada en Blender (Cycles): irradiancia en WebP de 8 bits con gamma 2.2; LMAX la escala común
+const LMAX = 1.21;
+const EXPO = +(new URLSearchParams(location.search).get("expo") || 5);
+const lightmap = (n, flip = false) => { const t = loader.load(`${TEX}lm-${n}.webp`, () => kick()); t.flipY = flip; return t; };
+const ALB = `
+uniform sampler2D map, nmap, lmap; uniform float tile, relieve;
+varying vec2 vUv; varying vec3 vW; varying vec3 vN;
+vec3 luz(){ return pow(texture2D(lmap, vUv).rgb, vec3(2.2)) * ${LMAX.toFixed(3)} * vec3(0.88, 0.96, 1.12); }
+// textura en coordenadas del mundo según la cara (los muros y cajas son rectos)
+vec2 cara(){ vec3 n = abs(vN); return n.y > 0.5 ? vW.xz : (n.x > 0.5 ? vec2(vW.z, vW.y) : vec2(vW.x, vW.y)); }`;
+const VS_W = `
+varying vec2 vUv; varying vec3 vW; varying vec3 vN;
+void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * w; }`;
+function pbr(map, nmap, lmap, tile, relieve = 0.45, tono = 1) {
   return new THREE.ShaderMaterial({
-    uniforms: { map: { value: map }, rep: { value: rep }, tono: { value: tono }, lado: { value: lado } },
-    vertexShader: `
-      varying vec3 vW; varying vec3 vN; varying vec2 vUv;
-      void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vUv = uv;
-        gl_Position = projectionMatrix * viewMatrix * w; }`,
+    uniforms: { map: { value: map }, nmap: { value: nmap }, lmap: { value: lmap }, tile: { value: tile }, relieve: { value: relieve }, tono: { value: tono } },
+    vertexShader: VS_W,
     fragmentShader: `
-      #define H ${H.toFixed(2)}
-      uniform sampler2D map; uniform vec2 rep; uniform float tono, lado;
-      varying vec3 vW; varying vec3 vN; varying vec2 vUv;
-      ${LUZ}
+      ${ALB}
+      uniform float tono;
       void main(){
-        float a = abs(vN.x) > 0.5 ? vW.z : vW.x;
-        vec2 uv = abs(vN.x) > 0.5 ? vec2(vW.z, vW.y) / rep : vec2(vW.x, vW.y) / rep;
-        vec3 c = texture2D(map, uv).rgb * tono;
-        float l = focos(a, vW.y) * mix(0.45, 1.0, smoothstep(0.0, 1.8, vW.y));
-        if (abs(vN.y) > 0.5) l = 0.4;
-        gl_FragColor = vec4(c * l, 1.0);
+        vec2 t = cara() / tile;
+        vec3 alb = texture2D(map, t).rgb * tono;
+        vec3 nm = texture2D(nmap, t).xyz * 2.0 - 1.0;
+        // el relieve de la textura recibe la luz que baja de los focos
+        float det = abs(vN.y) > 0.5 ? 1.0 + nm.y * 0.15 : clamp(1.0 + nm.y * relieve - abs(nm.x) * 0.08, 0.5, 1.6);
+        gl_FragColor = vec4(alb * luz() * det, 1.0);
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
 }
 
 function build() {
-  const concreto = tex("concreto.webp", true), madera = tex("madera.webp", true), piso = tex("piso.webp", true);
-  // muros de madera oscura alrededor
-  const mMadera = muro(madera, new THREE.Vector2(1.2, 1.2), 1.0);
-  for (let i = 0; i < 4; i++) {
-    const g = new THREE.PlaneGeometry(2 * R, H);
-    const m = new THREE.Mesh(g, mMadera);
-    const ang = [0, -Math.PI / 2, Math.PI, Math.PI / 2][i];
-    m.rotation.y = ang;
-    m.position.set([0, R, 0, -R][i], H / 2, [-R, 0, R, 0][i]);
-    scene.add(m);
+  const pbrTex = (f, rep = true, color = true) => {
+    const t = loader.load(TEX + f, () => kick());
+    if (color) t.colorSpace = THREE.SRGBColorSpace;
+    if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+    return t;
+  };
+  const madera = [pbrTex("madera_c.webp"), pbrTex("madera_n.webp", true, false)];
+  const concreto = [pbrTex("concreto_c.webp"), pbrTex("concreto_n.webp", true, false)];
+  const piso = [pbrTex("piso_c.webp"), pbrTex("piso_n.webp", true, false), pbrTex("piso_r.webp", true, false)];
+  const marmol = pbrTex("pedestal.webp", false);
+
+  // muros, paneles y pedestales: la geometría de Blender con sus UV de luz
+  new GLTFLoader().load(`${TEX}sala.glb`, (g) => {
+    g.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const n = o.name;
+      if (n.startsWith("muro")) o.material = pbr(madera[0], madera[1], lightmap(n), 1.2, 0.6);
+      else if (n.startsWith("panel")) o.material = pbr(concreto[0], concreto[1], lightmap(n), 2.4, 0.5);
+      else if (n.startsWith("pedestal")) o.material = pedestalMat(n.slice(9), marmol, lightmap(n));
+      else return void (o.visible = false);
+    });
+    scene.add(g.scene);
+    kick();
+  });
+
+  // techo oscuro con los focos encendidos
+  const focos = [];
+  for (let k = -6; k <= 6; k++) {
+    const a = 1.5 + 3 * k;
+    if (Math.abs(a) > R - 0.6) continue;
+    focos.push([a, -R + 0.9], [R - 0.9, a], [a, R - 0.9], [-R + 0.9, a]);
   }
-  // techo con focos
-  const techo = new THREE.Mesh(new THREE.PlaneGeometry(2 * R, 2 * R), new THREE.ShaderMaterial({
-    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `
-      varying vec3 vW;
-      void main(){
-        vec3 c = vec3(0.020, 0.017, 0.014);
-        float e = min(${R.toFixed(1)} - abs(vW.x), ${R.toFixed(1)} - abs(vW.z));
-        float along = (${R.toFixed(1)} - abs(vW.x)) < (${R.toFixed(1)} - abs(vW.z)) ? vW.z : vW.x;
-        float k = along / 3.0 - 0.5; float dx = (k - floor(k + 0.5)) * 3.0;
-        float r = length(vec2(dx, e - 0.9));
-        c += vec3(1.0, 0.95, 0.86) * (smoothstep(0.075, 0.06, r) * 1.6 + exp(-r * 9.0) * 0.05);
-        c *= mix(0.7, 1.0, smoothstep(14.0, 2.0, e));
-        gl_FragColor = vec4(c, 1.0);
-        #include <colorspace_fragment>
-      }`,
-  }));
+  for (const gx of [-12, -6, 0, 6, 12]) for (const gz of [-12, -6, 0, 6, 12]) focos.push([gx, gz]);
+  const disco = new THREE.CircleGeometry(0.075, 24);
+  const mDisco = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.93, 0.82).multiplyScalar(6) });
+  const brillo = new THREE.MeshBasicMaterial({ map: halo(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0.55 });
+  const gHalo = new THREE.PlaneGeometry(0.9, 0.9);
+  for (const [x, z] of focos) {
+    const m = new THREE.Mesh(disco, mDisco);
+    m.rotation.x = Math.PI / 2; m.position.set(x, H - 0.01, z); scene.add(m);
+    const h = new THREE.Mesh(gHalo, brillo);
+    h.rotation.x = Math.PI / 2; h.position.set(x, H - 0.02, z); scene.add(h);
+  }
+  const techo = new THREE.Mesh(new THREE.PlaneGeometry(2 * R, 2 * R), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.014, 0.012, 0.010) }));
   techo.rotation.x = Math.PI / 2;
   techo.position.y = H;
   scene.add(techo);
 
-  // piso pulido: reflejo suave y losas encima
+  // piso pulido: reflejo borroso según su rugosidad, con la luz horneada
+  const lmPiso = lightmap("piso", true);
   const espejo = new Reflector(new THREE.PlaneGeometry(2 * R, 2 * R), {
-    textureWidth: 512, textureHeight: 512, color: 0x5d5a57, clipBias: 0.003,
+    textureWidth: innerWidth < 700 ? 512 : 1024, textureHeight: innerWidth < 700 ? 512 : 1024, clipBias: 0.003,
+    shader: {
+      name: "PisoPulido",
+      uniforms: {
+        color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null },
+        map: { value: piso[0] }, nmap: { value: piso[1] }, rmap: { value: piso[2] }, lmap: { value: lmPiso },
+      },
+      vertexShader: `
+        uniform mat4 textureMatrix; varying vec4 vRef; varying vec3 vW;
+        void main(){ vRef = textureMatrix * vec4(position, 1.0); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
+          gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `
+        uniform sampler2D tDiffuse, map, nmap, rmap, lmap; varying vec4 vRef; varying vec3 vW;
+        void main(){
+          vec2 t = vW.xz / 2.4;
+          vec3 alb = texture2D(map, t).rgb;
+          vec3 nm = texture2D(nmap, t).xyz * 2.0 - 1.0;
+          float rough = texture2D(rmap, t).r;
+          vec2 lu = vec2((vW.x + ${R.toFixed(1)}) / ${(2 * R).toFixed(1)}, (${R.toFixed(1)} - vW.z) / ${(2 * R).toFixed(1)});
+          vec3 irr = pow(texture2D(lmap, lu).rgb, vec3(2.2)) * ${LMAX.toFixed(3)} * vec3(0.88, 0.96, 1.12);
+          vec3 dif = alb * irr;
+          // reflejo: borroso con la rugosidad y movido por el relieve de la losa
+          vec4 r = vRef; r.xy += nm.xy * 0.02 * r.w;
+          float rad = (0.006 + rough * 0.03) * r.w;
+          vec3 ref = vec3(0.0);
+          for (int i = 0; i < 12; i++) {
+            float a = float(i) * 2.39996, d = sqrt((float(i) + 0.5) / 12.0);
+            vec4 q = r; q.xy += vec2(cos(a), sin(a)) * d * rad;
+            ref += texture2DProj(tDiffuse, q).rgb;
+          }
+          ref /= 12.0;
+          vec3 V = normalize(cameraPosition - vW);
+          float fr = 0.04 + 0.96 * pow(1.0 - clamp(V.y, 0.0, 1.0), 5.0);
+          vec3 c = dif + ref * (0.05 + fr) * (1.0 - rough * 0.5);
+          gl_FragColor = vec4(c, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    },
   });
   espejo.rotation.x = -Math.PI / 2;
   scene.add(espejo);
-  const losas = new THREE.Mesh(new THREE.PlaneGeometry(2 * R, 2 * R), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false,
-    uniforms: { map: { value: piso } },
-    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `
-      uniform sampler2D map; varying vec3 vW;
-      void main(){
-        vec3 c = texture2D(map, vW.xz / 2.4).rgb;
-        float e = min(${R.toFixed(1)} - abs(vW.x), ${R.toFixed(1)} - abs(vW.z));
-        float along = (${R.toFixed(1)} - abs(vW.x)) < (${R.toFixed(1)} - abs(vW.z)) ? vW.z : vW.x;
-        float k = along / 3.0 - 0.5; float dx = (k - floor(k + 0.5)) * 3.0;
-        float charco = exp(-pow(dx / 1.1, 2.0) - pow((e - 1.6) / 1.4, 2.0));
-        float l = 0.38 + 1.5 * charco + 0.15 * smoothstep(9.0, 2.0, e);
-        gl_FragColor = vec4(c * l, 0.84);
-        #include <colorspace_fragment>
-      }`,
-  }));
-  losas.rotation.x = -Math.PI / 2;
-  losas.position.y = 0.004;
-  scene.add(losas);
 
   // paradas
-  const pedestal = tex("pedestal.webp");
-  const mConcreto = muro(concreto, new THREE.Vector2(2.4, 2.4), 1.0);
   for (const st of P) {
     const p = path(st.s), f = facing(p);
     // el punto del muro frente a la cámara
@@ -182,36 +219,17 @@ function build() {
     if (st.slug === "inicio") {
       const t = tex("muro-logo.webp");
       const w = H * 1075 / 620;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, H), new THREE.MeshBasicMaterial({ map: t }));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, H), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
       m.position.set(0, H / 2, 0.03);
       g.add(m);
       st.anchor = new THREE.Vector3((0.535 * 1672 - 300 - 1075 / 2) / 1075 * w, H - (0.47 * 941 - 125) / 620 * H, 0.05);
       continue;
     }
     const k = PIEZAS[st.slug];
-    // panel de concreto detrás de la pieza
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(10, H, 0.35), mConcreto);
-    panel.position.set(0, H / 2, 0.2);
-    g.add(panel);
-    // pedestal de mármol
     const [px0, px1, py0, py1] = k.ped;
     const pw = (px1 - px0) * k.m, ph = (py1 - py0) * k.m, pd = k.fondo;
-    const cara = (c) => new THREE.MeshBasicMaterial({ map: pedestal, color: c });
-    const box = new THREE.Mesh(new THREE.BoxGeometry(pw, ph, pd), [cara(0x8a8a8a), cara(0x8a8a8a), new THREE.MeshBasicMaterial({ color: 0x1a1816 }), cara(0x444444), cara(0xffffff), cara(0x777777)]);
-    const zc = 0.4 + 2.0 + pd / 2 - 1.0;
-    box.position.set(0, ph / 2, zc);
-    g.add(box);
-    // sombra en el piso
-    const sombra = new THREE.Mesh(new THREE.PlaneGeometry(pw + 2.2, pd + 2.4), new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false,
-      uniforms: { s: { value: new THREE.Vector2((pw + 2.2) / pw, (pd + 2.4) / pd) } },
-      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-      fragmentShader: `uniform vec2 s; varying vec2 vUv;
-        void main(){ vec2 q = abs(vUv - 0.5) * 2.0 * s; float a = 1.0 - smoothstep(0.85, 1.45, max(q.x, q.y)); gl_FragColor = vec4(0.0, 0.0, 0.0, 0.6 * a); }`,
-    }));
-    sombra.rotation.x = -Math.PI / 2;
-    sombra.position.set(0, 0.008, zc - 0.3);
-    g.add(sombra);
+    const zc = 1.4 + pd / 2;
+    st.ped = { pw, ph, pd, zc };
     // la escultura: su recorte con relieve
     const info = PIEZAS_JSON[st.slug];
     const cw = (info.x1 - info.x0) * k.m, ch = (info.y1 - info.y0) * k.m;
@@ -236,7 +254,7 @@ function cubos(m, cx, y0, ch) {
   const g = new THREE.Group();
   let seed = 11;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const mat = new THREE.MeshLambertMaterial({ color: 0x625b54 });
+  const mat = new THREE.MeshLambertMaterial({ color: 0x4e4944 });
   const geo = new THREE.BoxGeometry(1, 1, 1);
   for (let i = 0; i < 46; i++) {
     const t = i / 45, sp = 30 + 120 * t;
@@ -250,6 +268,45 @@ function cubos(m, cx, y0, ch) {
     g.add(c);
   }
   return g;
+}
+
+// el brillo alrededor de cada foco del techo
+function halo() {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, "rgba(255,240,220,0.9)"); g.addColorStop(0.18, "rgba(255,230,200,0.25)"); g.addColorStop(1, "rgba(255,220,190,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+// el mármol negro de sus pedestales: el frente de su imagen, ajustado a cada caja, con la luz horneada
+function pedestalMat(slug, map, lmap) {
+  const st = P.find((p) => p.slug === slug);
+  const s0 = new THREE.ShaderMaterial({
+    uniforms: { map: { value: map }, lmap: { value: lmap }, org: { value: new THREE.Vector3() }, th: { value: 0 }, dims: { value: new THREE.Vector4() } },
+    vertexShader: VS_W,
+    fragmentShader: `
+      uniform sampler2D map, lmap; uniform vec3 org; uniform float th; uniform vec4 dims;
+      varying vec2 vUv; varying vec3 vW; varying vec3 vN;
+      void main(){
+        vec3 d = vW - org; float c = cos(th), s = sin(th);
+        vec3 lp = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+        vec3 ln = vec3(c * vN.x - s * vN.z, vN.y, s * vN.x + c * vN.z);
+        float pw = dims.x, ph = dims.y, pd = dims.z, zc = dims.w;
+        vec3 alb;
+        if (ln.y > 0.5) alb = vec3(0.012, 0.011, 0.010);
+        else if (abs(ln.z) > 0.5) alb = texture2D(map, vec2((lp.x + pw * 0.5) / pw, lp.y / ph)).rgb;
+        else alb = texture2D(map, vec2(0.05 + 0.3 * (lp.z - zc + pd * 0.5) / pd, lp.y / ph)).rgb * 0.8;
+        vec3 irr = pow(texture2D(lmap, vUv).rgb, vec3(2.2)) * ${LMAX.toFixed(3)} * vec3(0.88, 0.96, 1.12);
+        // la foto ya trae su luz: se usa como color a media luz y la luz horneada le da forma
+        gl_FragColor = vec4(alb * (0.3 + 0.75 * irr), 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  s0.uniforms.org.value.copy(st.group.position);
+  s0.uniforms.th.value = st.group.rotation.y;
+  s0.uniforms.dims.value.set(st.ped.pw, st.ped.ph, st.ped.pd, st.ped.zc);
+  return s0;
 }
 
 const PIEZAS_JSON = {
@@ -444,9 +501,10 @@ if (!renderer) {
   de.classList.add("sin-gl");
 } else {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMappingExposure = EXPO;
   build();
-  const sol = new THREE.DirectionalLight(0xfff1e0, 2.8);
+  const sol = new THREE.DirectionalLight(0xfff4ea, 1.6);
   sol.position.set(0.3, 1, 0.6);
   scene.add(sol, new THREE.AmbientLight(0xffffff, 0.35));
   addEventListener("resize", resize, { passive: true });

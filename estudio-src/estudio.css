@@ -20,6 +20,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 }
 .shade-top{position:fixed;left:0;right:0;top:0;height:18%;z-index:1;pointer-events:none;background:linear-gradient(to bottom,rgba(8,7,6,.5),rgba(8,7,6,0))}
 
+/* grano de película y viñeta, como foto */
+.grano{position:fixed;inset:-60px;z-index:2;pointer-events:none;background:url(../estudio/3d/grano.png);opacity:.075;mix-blend-mode:overlay;animation:grano .5s steps(4) infinite}
+@keyframes grano{0%{transform:translate(0,0)}25%{transform:translate(-37px,21px)}50%{transform:translate(18px,-44px)}75%{transform:translate(-11px,33px)}100%{transform:translate(0,0)}}
+.stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 48%,rgba(0,0,0,0) 55%,rgba(0,0,0,.42) 100%)}
+@media (prefers-reduced-motion:reduce){.grano{animation:none}}
+
 /* el punto de cada pieza: lo mueve el JS junto con la cámara */
 .spots{position:fixed;inset:0;z-index:5;pointer-events:none}
 .hs{position:absolute;left:0;top:0;width:48px;height:48px;margin:-24px 0 0 -24px;display:grid;place-items:center;pointer-events:auto;visibility:hidden;opacity:0;cursor:pointer}
