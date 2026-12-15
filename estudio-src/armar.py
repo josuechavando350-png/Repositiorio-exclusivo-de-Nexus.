@@ -35,35 +35,32 @@ ld = json.loads((SITE / "galeria-src" / "datos-estructurados.json").read_text())
 for node in ld["@graph"]:
     if node.get("@type") == "WebPage":
         node["name"] = "Nexus Bot Studio · Recorre el estudio"
-        node["description"] = "Recorrido 3D por el estudio de Nexus Bot Studio: páginas web a la medida, experiencias web 3D, campañas de Google Ads y asistentes con IA."
+        node["description"] = "Recorrido por el estudio de Nexus Bot Studio: páginas web a la medida, experiencias web 3D, campañas de Google Ads y asistentes con IA."
 
 ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M{0}"/></svg>'
 STOPS = [
-    (1, "inicio", "h1", "Hacemos que tu negocio se vea como lo que vale.",
+    (0, "inicio", "h1", "l", "Hacemos que tu negocio se vea como lo que vale.",
      "Somos Nexus Bot Studio, un estudio en la Ciudad de México. Hacemos páginas web a la medida, experiencias 3D, campañas de Google Ads y asistentes con inteligencia artificial.",
-     '<a class="cta" href="#chatbots" data-sig>Recorrer el estudio<i></i></a>'),
-    (2, "chatbots", "h2", "Un asistente que atiende como tu mejor vendedor.",
-     "Contesta en tu página y en WhatsApp a cualquier hora, resuelve dudas, separa a quien sí quiere comprar y agenda con tu disponibilidad real.",
-     '<a class="cta" href="#" data-asistente>Habla con nuestro asistente<i></i></a>'),
-    (3, "paginas-web", "h2", "Páginas web a la medida, sin plantillas.",
+     '<a class="cta" href="#paginas-web" data-sig>Recorrer el estudio<i></i></a>'
+     '<span class="dir">Río Misisipi 71, Cuauhtémoc, Ciudad de México · <a href="/aviso-de-privacidad">Aviso de privacidad</a></span>'),
+    (1, "paginas-web", "h2", "r", "Páginas web a la medida, sin plantillas.",
      "Diseño propio para tu marca, rápido en celular y con SEO técnico desde el primer día. Incluye un panel para cambiar textos y fotos sin pagar otro rediseño.",
      f'<a class="cta" href="{wa("Hola Josue, recorrí el estudio de Nexus y quiero una página web a la medida.")}" target="_blank" rel="noopener">Quiero mi página<i></i></a>'),
-    (4, "experiencias-3d", "h2", "Tu espacio, convertido en una experiencia web 3D.",
+    (2, "experiencias-3d", "h2", "l w", "Tu espacio, convertido en una experiencia web 3D.",
      "Somos de los pocos estudios en México que convierten tu espacio real en una experiencia web 3D: recorridos, maquetas de desarrollos y productos que se exploran desde el celular. O un mundo creado desde cero, como este estudio.",
      f'<a class="cta" href="{wa("Hola Josue, recorrí el estudio de Nexus y quiero una experiencia web 3D.")}" target="_blank" rel="noopener">Quiero una experiencia 3D<i></i></a>'),
-    (5, "campanas", "h2", "Campañas de Google Ads medidas hasta la venta.",
+    (3, "campanas", "h2", "r", "Campañas de Google Ads medidas hasta la venta.",
      "Anuncios para quien ya está buscando lo que vendes, medición de WhatsApp, llamadas y formularios, y un reporte cada semana. Si ya inviertes, empezamos revisando tu cuenta.",
      f'<a class="cta" href="{wa("Hola Josue, recorrí el estudio de Nexus y quiero que revisen mi cuenta de Google Ads.")}" target="_blank" rel="noopener">Quiero que revisen mi cuenta<i></i></a>'),
-    (6, "contacto", "h2", "Cuéntanos tu proyecto.",
-     "Escríbenos por WhatsApp y platicamos qué necesita tu negocio y cómo lo haríamos.",
-     f'<a class="cta" href="{wa("Hola Josue, recorrí el estudio de Nexus y quiero platicar de un proyecto.")}" target="_blank" rel="noopener">Escríbenos por WhatsApp<i></i></a>'
-     '<span class="dir">Río Misisipi 71, Cuauhtémoc, Ciudad de México · <a href="/aviso-de-privacidad">Aviso de privacidad</a></span>'),
+    (4, "chatbots", "h2", "l n", "Un asistente que atiende como tu mejor vendedor.",
+     "Contesta en tu página y en WhatsApp a cualquier hora, resuelve dudas, separa a quien sí quiere comprar y agenda con tu disponibilidad real.",
+     '<a class="cta" href="#" data-asistente>Habla con nuestro asistente<i></i></a>'),
 ]
 sections = "\n".join(
-    f'<section class="st" id="{slug}" data-i="{i}" aria-hidden="true"><{h}>{title}</{h}><p>{text}</p>{cta}</section>'
-    for i, slug, h, title, text, cta in STOPS)
+    f'<section class="st {side}" id="{slug}" data-i="{i}" aria-hidden="true"><{h}>{title}</{h}><p>{text}</p>{cta}</section>'
+    for i, slug, h, side, title, text, cta in STOPS)
 names = "".join(f'<button type="button" data-go="{i}" aria-current="false">{n}</button>'
-                for i, n in ((1, "Inicio"), (2, "Chatbots"), (3, "Páginas web"), (4, "Experiencias 3D"), (5, "Campañas"), (6, "Contacto")))
+                for i, n in ((0, "Inicio"), (1, "Páginas web"), (2, "Experiencias 3D"), (3, "Campañas"), (4, "Chatbots")))
 html = f'''<!DOCTYPE html>
 <html lang="es-MX">
 <head>
@@ -77,8 +74,7 @@ html = f'''<!DOCTYPE html>
 <link rel="icon" type="image/png" href="/icon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" as="image" href="/recorrido/h/entrada-s.webp" imagesrcset="/recorrido/h/entrada-s.webp 1280w, /recorrido/h/entrada.webp 1920w" imagesizes="100vw" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
-<link rel="preload" as="image" href="/recorrido/v/entrada-s.webp" imagesrcset="/recorrido/v/entrada-s.webp 720w, /recorrido/v/entrada.webp 1080w" imagesizes="100vw" media="(max-aspect-ratio: 1/1)" fetchpriority="high">
+<link rel="preload" as="image" href="/estudio/inicio.webp" fetchpriority="high">
 <link rel="stylesheet" href="{css}">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_MX">
@@ -96,18 +92,13 @@ html = f'''<!DOCTYPE html>
 </head>
 <body>
 <div class="stage" id="stage">
-  <picture>
-    <source media="(max-aspect-ratio: 1/1)" srcset="/recorrido/v/entrada-s.webp 720w, /recorrido/v/entrada.webp 1080w" sizes="100vw">
-    <img id="still" src="/recorrido/h/entrada-s.webp" srcset="/recorrido/h/entrada-s.webp 1280w, /recorrido/h/entrada.webp 1920w" sizes="100vw" width="1920" height="1080" alt="El estudio de Nexus Bot Studio" fetchpriority="high" decoding="async">
-  </picture>
-  <video id="v0" muted playsinline preload="none" disablepictureinpicture aria-hidden="true"></video>
-  <video id="v1" muted playsinline preload="none" disablepictureinpicture aria-hidden="true"></video>
-  <div class="fade"></div>
+  <img id="still" src="/estudio/inicio.webp" width="1672" height="941" alt="El estudio de Nexus Bot Studio: muro de mármol negro con el logo NX" fetchpriority="high" decoding="async">
+  <canvas id="gl" aria-hidden="true"></canvas>
 </div>
+<div class="pista" id="pista" aria-hidden="true"></div>
 <div class="shade-top"></div>
 <div class="shade"></div>
 <div class="bar" id="bar"></div>
-<div class="load"></div>
 <header class="hd"><a class="wm" href="/">NEXUS</a><a class="hb" href="{wa("Hola Josue, vengo de nexusbotstudio.com y quiero platicar de un proyecto.")}" target="_blank" rel="noopener noreferrer">Hablemos</a></header>
 <main>
 {sections}
@@ -118,7 +109,7 @@ html = f'''<!DOCTYPE html>
   <div class="ls">{names}</div>
   <button class="ar" id="next" type="button" aria-label="Siguiente parada">{ARROW.format("9 6l6 6-6 6")}</button>
 </nav>
-<div class="hint" id="hint" aria-hidden="true"><i></i>Desliza para recorrer</div>
+<div class="hint" id="hint" aria-hidden="true"><i></i>Desliza para recorrer el estudio</div>
 <div class="nxb" id="wa">
   <button class="nxb-btn nxb-bot" id="nx-open" type="button" aria-label="Abrir el asistente de Nexus" aria-haspopup="dialog" aria-expanded="false" aria-controls="nx-chat">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12.5a7.5 7.5 0 0 1-10.9 6.7L4.5 20.5l1.3-4.2A7.5 7.5 0 1 1 20 12.5z"/><path d="M9 11h6"/><path d="M9 14.5h4"/></svg>
@@ -139,12 +130,12 @@ print("index.html listo", css, js, len(html) // 1024, "KB")
 import sys
 if "--previa" in sys.argv:
     out = Path(sys.argv[sys.argv.index("--previa") + 1])
-    pv = html.replace('href="/css/', 'href="css/').replace('src="/js/', 'src="js/').replace('"/recorrido/', '"recorrido/').replace(' /recorrido/', ' recorrido/')
+    pv = html.replace('href="/css/', 'href="css/').replace('src="/js/', 'src="js/').replace('"/estudio/', '"estudio/')
     pv = pv.replace('<script src="/asistente/boton.js" defer></script>\n', '')
     pv = re.sub(r'<button class="nxb-btn nxb-bot".*?</button>\n  ', '', pv, flags=re.S)
     pv = pv.replace('<link rel="preload" href="/fonts/archivo.woff2"', '<link rel="preload" href="fonts/archivo.woff2"')
     pv = pv.replace('<title>Nexus Bot Studio · Páginas web, experiencias 3D, Google Ads y chatbots en CDMX</title>',
-                    '<title>Nexus Bot Studio · Páginas web, experiencias 3D, Google Ads y chatbots en CDMX</title>\n<meta name="claude:search" content="Vista previa de la web de Nexus Bot Studio: un recorrido 3D por un estudio oscuro de concreto, madera y mármol con cinco piezas. Se avanza deslizando o con las flechas, y cada parada muestra un servicio con su botón de WhatsApp.">')
+                    '<title>Nexus Bot Studio · Páginas web, experiencias 3D, Google Ads y chatbots en CDMX</title>\n<meta name="claude:search" content="Vista previa de la web de Nexus Bot Studio: un recorrido por un estudio oscuro de concreto, madera y mármol con cinco piezas. El scroll mueve la cámara hacia la derecha de pieza en pieza, y cada parada muestra un servicio con su botón de WhatsApp.">')
     out.mkdir(parents=True, exist_ok=True)
     (out / "index.html").write_text(pv)
     cssd = (SITE / css.lstrip("/")).read_text().replace("url(/fonts/", "url(../fonts/")

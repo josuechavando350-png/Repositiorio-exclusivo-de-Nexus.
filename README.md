@@ -1,7 +1,8 @@
 # Nexus Bot Studio · nexusbotstudio.com
 
-El recorrido por el estudio Nexus: un circuito con cinco piezas (muro del logo NX, chatbots, páginas web,
-experiencias 3D y campañas) renderizado en GPU con calidad de foto, con el asistente y el botón de WhatsApp.
+El recorrido por el estudio Nexus: el scroll mueve la cámara hacia la derecha por cinco piezas en cuadro
+(muro del logo NX, páginas web, experiencias 3D, campañas y chatbots) y regresa al logo, con el asistente y
+el botón de WhatsApp.
 La galería anterior de los cuatro mundos sigue en el historial de git y en `galeria-src/`.
 
 Se sirve desde el Worker de Cloudflare `nexusbotstudio` (www.nexusbotstudio.com y
@@ -10,10 +11,11 @@ nexusbotstudio.com); Vercel ya no sirve el dominio.
 ## Qué hay aquí
 
 - `index.html` el recorrido. Lo arma `estudio-src/armar.py` (textos de cada parada, CSS y JS con huella en
-  el nombre). Aparece al instante con la foto de la entrada; luego la cámara baja hasta el muro del logo y
-  cada parada se alcanza con un video corto (ida y regreso) de `recorrido/h/` (horizontal) o
-  `recorrido/v/` (celular). La foto exacta de cada parada (`recorrido/<formato>/<parada>.webp`) queda debajo.
-- `recorrido/` sale del repo NEXUS-GPU. (trabajo `jobs/estudio_recorrido.py`: Cycles en GPU de Modal).
+  el nombre). Aparece al instante con la imagen del logo. Cada parada es su imagen exacta (`estudio/<parada>.webp`);
+  al moverse, WebGL separa la pieza del cuarto con su mapa de profundidad (`estudio/<parada>-prof.webp`:
+  pieza, cuarto y contorno) y el cuarto completo detrás (`estudio/<parada>-fondo.webp`), y un muro cercano
+  cruza la pantalla para pasar a la siguiente. `?p=2.5` deja la cámara fija en un punto para revisarlo.
+- `estudio-src/capas/` cómo se sacaron la profundidad (Depth Anything V2 en CPU) y las capas de cada imagen.
 - La galería anterior: `poster/`, `js/galeria.<huella>.js`, `img/`, `tex/` y `models/` (ya no los usa `index.html`).
 - `aviso-de-privacidad.html` el aviso de privacidad. `pendientes.html` (privada, sin indexar) las preguntas que el asistente no supo contestar.
 - `fonts/` Archivo e Inter propias (sin Google Fonts). `img/`, `tex/`, `models/` lo que usa la sala 3D;
