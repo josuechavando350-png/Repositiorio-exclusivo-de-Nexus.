@@ -1,8 +1,8 @@
 # Nexus Bot Studio · nexusbotstudio.com
 
 El recorrido por el estudio Nexus: el scroll mueve la cámara hacia la derecha por cinco piezas en cuadro
-(muro del logo NX, páginas web, experiencias 3D, campañas y chatbots) y regresa al logo, con el asistente y
-el botón de WhatsApp.
+(muro del logo NX, páginas web, experiencias 3D, campañas y chatbots) y sigue dando vueltas sin fin. No hay
+textos encima: cada pieza tiene un punto blanco que abre su información. Con el asistente y el botón de WhatsApp.
 La galería anterior de los cuatro mundos sigue en el historial de git y en `galeria-src/`.
 
 Se sirve desde el Worker de Cloudflare `nexusbotstudio` (www.nexusbotstudio.com y

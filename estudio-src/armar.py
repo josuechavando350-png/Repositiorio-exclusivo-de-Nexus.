@@ -56,11 +56,12 @@ STOPS = [
      "Contesta en tu página y en WhatsApp a cualquier hora, resuelve dudas, separa a quien sí quiere comprar y agenda con tu disponibilidad real.",
      '<a class="cta" href="#" data-asistente>Habla con nuestro asistente<i></i></a>'),
 ]
+CLOSE = '<button class="x" type="button" aria-label="Cerrar">' + ARROW.format("6 6l12 12M18 6L6 18") + '</button>'
 sections = "\n".join(
-    f'<section class="st {side}" id="{slug}" data-i="{i}" aria-hidden="true"><{h}>{title}</{h}><p>{text}</p>{cta}</section>'
+    f'<section class="st" id="{slug}" data-i="{i}" aria-hidden="true" inert>{CLOSE}<{h}>{title}</{h}><p>{text}</p>{cta}</section>'
     for i, slug, h, side, title, text, cta in STOPS)
-names = "".join(f'<button type="button" data-go="{i}" aria-current="false">{n}</button>'
-                for i, n in ((0, "Inicio"), (1, "Páginas web"), (2, "Experiencias 3D"), (3, "Campañas"), (4, "Chatbots")))
+NAMES = ["Inicio", "Páginas web", "Experiencias 3D", "Campañas", "Chatbots"]
+spots = "".join(f'<button class="hs" type="button" data-i="{i}" tabindex="-1" aria-label="{NAMES[i]}: ver información"><i></i></button>' for i in range(5))
 html = f'''<!DOCTYPE html>
 <html lang="es-MX">
 <head>
@@ -95,21 +96,14 @@ html = f'''<!DOCTYPE html>
   <img id="still" src="/estudio/inicio.webp" width="1672" height="941" alt="El estudio de Nexus Bot Studio: muro de mármol negro con el logo NX" fetchpriority="high" decoding="async">
   <canvas id="gl" aria-hidden="true"></canvas>
 </div>
-<div class="pista" id="pista" aria-hidden="true"></div>
+<div class="spots">{spots}</div>
 <div class="shade-top"></div>
-<div class="shade"></div>
 <div class="bar" id="bar"></div>
 <header class="hd"><a class="wm" href="/">NEXUS</a><a class="hb" href="{wa("Hola Josue, vengo de nexusbotstudio.com y quiero platicar de un proyecto.")}" target="_blank" rel="noopener noreferrer">Hablemos</a></header>
 <main>
 {sections}
 </main>
-<nav class="nav" aria-label="Paradas del recorrido">
-  <button class="ar" id="prev" type="button" aria-label="Parada anterior">{ARROW.format("15 6l-6 6 6 6")}</button>
-  <span class="cur" id="cur" aria-live="polite"></span>
-  <div class="ls">{names}</div>
-  <button class="ar" id="next" type="button" aria-label="Siguiente parada">{ARROW.format("9 6l6 6-6 6")}</button>
-</nav>
-<div class="hint" id="hint" aria-hidden="true"><i></i>Desliza para recorrer el estudio</div>
+<div class="hint" id="hint" aria-hidden="true"><i></i></div>
 <div class="nxb" id="wa">
   <button class="nxb-btn nxb-bot" id="nx-open" type="button" aria-label="Abrir el asistente de Nexus" aria-haspopup="dialog" aria-expanded="false" aria-controls="nx-chat">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12.5a7.5 7.5 0 0 1-10.9 6.7L4.5 20.5l1.3-4.2A7.5 7.5 0 1 1 20 12.5z"/><path d="M9 11h6"/><path d="M9 14.5h4"/></svg>
@@ -135,7 +129,7 @@ if "--previa" in sys.argv:
     pv = re.sub(r'<button class="nxb-btn nxb-bot".*?</button>\n  ', '', pv, flags=re.S)
     pv = pv.replace('<link rel="preload" href="/fonts/archivo.woff2"', '<link rel="preload" href="fonts/archivo.woff2"')
     pv = pv.replace('<title>Nexus Bot Studio · Páginas web, experiencias 3D, Google Ads y chatbots en CDMX</title>',
-                    '<title>Nexus Bot Studio · Páginas web, experiencias 3D, Google Ads y chatbots en CDMX</title>\n<meta name="claude:search" content="Vista previa de la web de Nexus Bot Studio: un recorrido por un estudio oscuro de concreto, madera y mármol con cinco piezas. El scroll mueve la cámara hacia la derecha de pieza en pieza, y cada parada muestra un servicio con su botón de WhatsApp.">')
+                    '<title>Nexus Bot Studio · Páginas web, experiencias 3D, Google Ads y chatbots en CDMX</title>\n<meta name="claude:search" content="Vista previa de la web de Nexus Bot Studio: un recorrido por un estudio oscuro de concreto, madera y mármol con cinco piezas. El scroll mueve la cámara hacia la derecha de pieza en pieza y da vueltas sin fin; cada pieza tiene un punto que abre su información, y cada parada muestra un servicio con su botón de WhatsApp.">')
     out.mkdir(parents=True, exist_ok=True)
     (out / "index.html").write_text(pv)
     cssd = (SITE / css.lstrip("/")).read_text().replace("url(/fonts/", "url(../fonts/")

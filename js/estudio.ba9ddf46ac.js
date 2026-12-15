@@ -1,5 +1,6 @@
 // El recorrido del estudio Nexus: el scroll mueve la cámara hacia la derecha por cinco paradas en cuadro
-// (logo, páginas web, experiencias 3D, campañas y chatbots) y regresa al logo.
+// (logo, páginas web, experiencias 3D, campañas y chatbots) y sigue dando vueltas sin fin, sin textos encima:
+// cada pieza tiene un punto que abre su información.
 // Cada parada es la imagen exacta del estudio. Al moverse, la imagen se separa en profundidad (pieza al frente,
 // cuarto atrás) para que la cámara camine de lado con paralaje, y un muro cercano cruza la pantalla para pasar
 // a la siguiente pieza, como un recorrido de cámara real.
@@ -9,87 +10,92 @@
   const ROOT = new URL("../", (d.currentScript && d.currentScript.src) || location.href).href;
   // fx, fy: centro de la pieza en la imagen. wf: cuánto del ancho de la imagen se ve en celular.
   const P = [
-    { slug: "inicio", name: "Inicio", fx: 0.5, fy: 0.48, wf: 0.46, capa: false },
-    { slug: "paginas-web", name: "Páginas web", fx: 0.41, fy: 0.42, wf: 0.52, capa: true },
-    { slug: "experiencias-3d", name: "Experiencias 3D", fx: 0.655, fy: 0.45, wf: 0.46, capa: true },
-    { slug: "campanas", name: "Campañas", fx: 0.33, fy: 0.47, wf: 0.48, capa: true },
-    { slug: "chatbots", name: "Chatbots", fx: 0.52, fy: 0.42, wf: 0.56, capa: true },
+    { slug: "inicio", name: "Inicio", fx: 0.5, fy: 0.48, wf: 0.40, capa: false, hs: [0.535, 0.47, 0.024] },
+    { slug: "paginas-web", name: "Páginas web", fx: 0.41, fy: 0.45, wf: 0.47, capa: true, hs: [0.36, 0.27, 0.718] },
+    { slug: "experiencias-3d", name: "Experiencias 3D", fx: 0.655, fy: 0.47, wf: 0.41, capa: true, hs: [0.66, 0.40, 0.733] },
+    { slug: "campanas", name: "Campañas", fx: 0.33, fy: 0.5, wf: 0.43, capa: true, hs: [0.30, 0.36, 0.616] },
+    { slug: "chatbots", name: "Chatbots", fx: 0.53, fy: 0.45, wf: 0.5, capa: true, hs: [0.505, 0.30, 0.714] },
   ];
   const N = P.length;
   const IA = 1672 / 941; // proporción de las imágenes
   const $ = (s) => d.querySelector(s);
-  const canvas = $("#gl"), still = $("#still"), pista = $("#pista");
-  const panels = [...d.querySelectorAll(".st")], cur = $("#cur"), bar = $("#bar"), hint = $("#hint");
-  const names = [...d.querySelectorAll(".nav .ls [data-go]")];
+  const canvas = $("#gl"), still = $("#still"), stage = $("#stage");
+  const panels = [...d.querySelectorAll(".st")], spots = [...d.querySelectorAll(".hs")], bar = $("#bar"), hint = $("#hint");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const mod = (i) => ((i % N) + N) % N;
 
-  // ---------------------------------------------------------------- scroll
-  let seg = 1, target = 0, p = 0, last = 0, idle = 0, snapping = false, shown = -1, moved = false;
-  function measure() {
-    seg = Math.round(Math.max(innerHeight, 480) * 1.25);
-    pista.style.height = `${innerHeight + N * seg}px`;
-  }
-  const readScroll = () => clamp(scrollY / seg, 0, N);
-  function goTo(i, smooth = true) {
-    snapping = true;
-    scrollTo({ top: Math.round(i * seg), behavior: smooth && !reduce ? "smooth" : "auto" });
-  }
-  // ?p=1.5 deja la cámara fija en ese punto del recorrido (para revisar cuadros sueltos)
-  const fija = new URLSearchParams(location.search).get("p");
-  function onScroll() {
-    if (fija !== null) return;
-    target = readScroll();
-    if (!moved && target > 0.02) { moved = true; hint.classList.remove("on"); }
+  // ---------------------------------------------------------------- avance: rueda, dedo y teclado, sin fin
+  // p es la posición de la cámara (1 = una pieza). No usa el scroll de la página: así da vueltas sin tope.
+  let target = 0, p = 0, fling = 0, touching = false, idle = 0, moved = false, open = -1;
+  const perWheel = () => Math.max(innerHeight, 520) * 1.5;
+  const perSwipe = () => Math.max(innerHeight, 520) * 1.05;
+  function nudge(dp) {
+    if (open >= 0) close();
+    target += dp;
+    if (!moved && Math.abs(target) > 0.03) { moved = true; hint.classList.remove("on"); }
     clearTimeout(idle);
-    idle = setTimeout(settle, snapping ? 90 : 170);
+    idle = setTimeout(settle, 260);
     kick();
   }
+  // al soltar: si el muro tapa la pantalla o la pieza está casi en su lugar, la cámara se acomoda en la pieza
   function settle() {
-    snapping = false;
-    const t = readScroll(), r = Math.round(t);
-    if (Math.abs(t - r) * seg > 2) return goTo(r);
-    if (r === N) { // de vuelta en el logo: se regresa al principio sin que se note (es la misma imagen)
-      scrollTo({ top: 0, behavior: "auto" });
-      target = p = 0;
-      kick();
-    }
+    if (touching || Math.abs(fling) > 0.02) { idle = setTimeout(settle, 120); return; }
+    const f = target - Math.floor(target);
+    if (f < 0.08 || f > 0.92 || (f > 0.27 && f < 0.73)) { target = Math.round(target); kick(); }
   }
-
-  // ---------------------------------------------------------------- textos y navegación
-  function ui(t) {
-    const r = Math.round(t), i = mod(r), on = Math.abs(t - r) < 0.035;
-    const want = on ? i : -1;
-    if (want !== shown) {
-      shown = want;
-      panels.forEach((el) => {
-        const a = +el.dataset.i === want;
-        el.classList.toggle("on", a);
-        el.setAttribute("aria-hidden", a ? "false" : "true");
-        el.inert = !a;
-      });
-      if (want >= 0) {
-        if (cur) cur.textContent = P[want].name;
-        names.forEach((b) => b.setAttribute("aria-current", +b.dataset.go === want ? "true" : "false"));
-        try { history.replaceState(null, "", want === 0 ? location.pathname : `#${P[want].slug}`); } catch (e) { /* sin historial */ }
-      }
-    }
-    bar.style.transform = `scaleX(${t >= N - 1e-3 ? 0 : Math.min(1, t / (N - 1))})`;
-  }
-  names.forEach((b) => b.addEventListener("click", () => {
-    const i = +b.dataset.go, now = Math.round(readScroll());
-    goTo(i === 0 && now > 0 ? N : i);
-  }));
-  $("#prev").addEventListener("click", () => goTo(Math.max(0, Math.round(readScroll()) - 1)));
-  $("#next").addEventListener("click", () => goTo(Math.min(N, Math.round(readScroll()) + 1)));
-  d.querySelectorAll("[data-sig]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); goTo(Math.round(readScroll()) + 1); }));
+  addEventListener("wheel", (e) => {
+    if (e.ctrlKey || (e.target.closest && e.target.closest(".st"))) return;
+    e.preventDefault();
+    let dy = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (e.deltaMode === 1) dy *= 32; else if (e.deltaMode === 2) dy *= innerHeight;
+    nudge(clamp(dy, -240, 240) / perWheel());
+  }, { passive: false });
+  let tx0 = 0, ty0 = 0, tl = 0, axis = 0, vel = 0, tt = 0;
+  stage.addEventListener("touchstart", (e) => {
+    const t = e.touches[0];
+    touching = true; axis = 0; fling = 0; vel = 0;
+    tx0 = t.clientX; ty0 = t.clientY; tl = 0; tt = performance.now();
+  }, { passive: true });
+  stage.addEventListener("touchmove", (e) => {
+    const t = e.touches[0], dx = tx0 - t.clientX, dy = ty0 - t.clientY;
+    if (!axis && Math.hypot(dx, dy) > 6) axis = Math.abs(dx) > Math.abs(dy) ? 1 : 2;
+    if (!axis) return;
+    e.preventDefault();
+    const v = axis === 1 ? dx : dy, step = (v - tl) / perSwipe(), now = performance.now(), dt = Math.max(1, now - tt);
+    tl = v; tt = now;
+    vel = vel * 0.6 + (step / dt) * 1000 * 0.4; // piezas por segundo
+    nudge(step);
+  }, { passive: false });
+  const end = () => { touching = false; fling = clamp(vel, -3, 3); vel = 0; kick(); };
+  stage.addEventListener("touchend", end, { passive: true });
+  stage.addEventListener("touchcancel", end, { passive: true });
   addEventListener("keydown", (e) => {
     if (e.target.closest && e.target.closest("input,textarea,[contenteditable]")) return;
-    const k = e.key, r = Math.round(readScroll());
-    if (k === "ArrowRight" || k === "ArrowDown" || k === "PageDown" || k === " ") { e.preventDefault(); goTo(Math.min(N, r + 1)); }
-    else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp") { e.preventDefault(); goTo(Math.max(0, r - 1)); }
+    const k = e.key;
+    if (k === "Escape" && open >= 0) return close();
+    if (k === "ArrowRight" || k === "ArrowDown" || k === "PageDown" || k === " ") { e.preventDefault(); nudge(Math.round(target) + 1 - target); }
+    else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp") { e.preventDefault(); nudge(Math.round(target) - 1 - target); }
   });
+
+  // ---------------------------------------------------------------- información de cada pieza (sin letras encima)
+  function show(i) {
+    open = i;
+    panels.forEach((el) => {
+      const a = +el.dataset.i === i;
+      el.classList.toggle("on", a);
+      el.setAttribute("aria-hidden", a ? "false" : "true");
+      el.inert = !a;
+    });
+    de.classList.toggle("info", i >= 0);
+    if (i >= 0) { const f = panels[i].querySelector(".x"); if (f) f.focus({ preventScroll: true }); }
+    try { history.replaceState(null, "", i <= 0 ? location.pathname : `#${P[i].slug}`); } catch (e) { /* sin historial */ }
+  }
+  function close() { show(-1); }
+  spots.forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); show(+b.dataset.i); }));
+  d.querySelectorAll(".st .x").forEach((b) => b.addEventListener("click", close));
+  d.querySelectorAll("[data-sig]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); close(); nudge(Math.round(target) + 1 - target); }));
+  stage.addEventListener("click", () => { if (open >= 0) close(); });
 
   // ---------------------------------------------------------------- WebGL
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, premultipliedAlpha: true, powerPreference: "high-performance" });
@@ -202,7 +208,7 @@
     return { pos, idx };
   }
 
-  let ok = false, S, Q, mesh, quad, count, dpr = 1, W = 0, H = 0;
+  let ok = false, spotsReady = false, S, Q, mesh, quad, count, dpr = 1, W = 0, H = 0;
   const tex = []; // por parada: { img, bg, aux }
   function texture(im, mip) {
     const t = gl.createTexture();
@@ -232,21 +238,11 @@
     kick();
   }
 
-  let mw = 0, mh = 0;
   function resize() {
     dpr = Math.min(devicePixelRatio || 1, innerWidth < 700 ? 2.5 : 2);
     W = Math.round(innerWidth * dpr);
     H = Math.round(innerHeight * dpr);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-    // la barra del navegador del celular cambia el alto al hacer scroll: solo se recalcula el recorrido con cambios grandes
-    if (innerWidth !== mw || Math.abs(innerHeight - mh) > 160) {
-      const t = readScroll();
-      mw = innerWidth;
-      mh = innerHeight;
-      measure();
-      scrollTo({ top: Math.round(t * seg), behavior: "auto" });
-    }
-    target = readScroll();
     kick();
   }
 
@@ -258,7 +254,7 @@
       return [x, y, w, h];
     }
     const w = W / s.wf, h = w / IA;
-    return [W / 2 - s.fx * w, H * 0.31 - s.fy * h, w, h];
+    return [W / 2 - s.fx * w, H * 0.46 - s.fy * h, w, h];
   }
 
   function drawStop(i, tx, pan, z, ov) {
@@ -317,25 +313,46 @@
   }
 
   const TX = 0.11, PAN = 0.04, ZM = 0.05, OV = 0.03, WALL = 1.3;
+  // el punto de cada pieza sigue a la pieza con el mismo movimiento de cámara que el canvas
+  function place(i, tx, pan, z, ov, alpha) {
+    spots.forEach((b) => {
+      const on = +b.dataset.i === i && alpha > 0.02 && spotsReady;
+      b.classList.toggle("on", on);
+      b.tabIndex = on ? 0 : -1;
+      if (!on) return;
+      const s = P[i], r = rect(s), [u, v, dd] = s.hs;
+      const cx = r[0] + s.fx * r[2], cy = r[1] + s.fy * r[3];
+      let x = r[0] + u * r[2], y = r[1] + v * r[3];
+      const k = (1 + ov) / (1 - z * (0.25 + 0.75 * dd));
+      x = cx + (x - cx) * k - (tx * dd + pan) * r[2];
+      y = cy + (y - cy) * k;
+      b.style.transform = `translate(${(x / dpr).toFixed(1)}px,${(y / dpr).toFixed(1)}px)`;
+      b.style.opacity = alpha.toFixed(3);
+    });
+  }
   const inQ = (x) => x * x, outQ = (x) => 1 - (1 - x) * (1 - x);
   let lastP = 0;
   function render() {
-    const k = Math.min(Math.floor(p), N - 1), f = p - k, A = mod(k), B = mod(k + 1);
+    const k = Math.floor(p), f = p - k, A = mod(k), B = mod(k + 1);
     gl.viewport(0, 0, W, H);
     gl.clearColor(0.043, 0.039, 0.035, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     const v = Math.abs(p - lastP);
     lastP = p;
     if (f < 1e-4 || reduce) {
-      drawStop(reduce ? mod(Math.round(p)) : A, 0, 0, 0, 0);
+      const i = reduce ? mod(Math.round(p)) : A;
+      drawStop(i, 0, 0, 0, 0);
+      place(i, 0, 0, 0, 0, 1);
       return;
     }
     if (f < 0.5) {
       const e = inQ(clamp(f / 0.5));
       drawStop(A, TX * e, PAN * e, ZM * e, OV * e);
+      place(A, TX * e, PAN * e, ZM * e, OV * e, 1 - clamp((f - 0.12) / 0.14));
     } else {
       const e = 1 - outQ(clamp((f - 0.5) / 0.5));
       if (!drawStop(B, -TX * e, -PAN * e, 0, OV * e)) drawStop(A, TX, PAN, ZM, OV);
+      place(B, -TX * e, -PAN * e, 0, OV * e, clamp((f - 0.74) / 0.14));
     }
     // el muro entra por la derecha, cubre toda la pantalla al cambiar de pieza y sale por la izquierda
     if (f > 0.2 && f < 0.8) {
@@ -350,12 +367,17 @@
     raf = 0;
     const dt = tPrev ? Math.min(0.05, (now - tPrev) / 1000) : 1 / 60;
     tPrev = now;
+    if (!touching && Math.abs(fling) > 0.02) {
+      target += fling * dt;
+      fling *= Math.exp(-dt * 3.4);
+      if (Math.abs(fling) <= 0.02) { fling = 0; clearTimeout(idle); idle = setTimeout(settle, 60); }
+    }
     const diff = target - p;
     p = Math.abs(diff) < 1e-4 ? target : p + diff * (1 - Math.exp(-dt * 7.5));
-    ui(p);
+    bar.style.transform = `scaleX(${(mod(p) / N).toFixed(4)})`;
     if (ok) render();
     if (after) after();
-    if (p !== target) raf = requestAnimationFrame(tick);
+    if (p !== target || fling) raf = requestAnimationFrame(tick);
   }
 
   // sin WebGL: solo las fotos, con un fundido al cambiar de parada
@@ -376,7 +398,9 @@
         still.classList.remove("out");
       });
     };
-    after = show;
+    spotsReady = true;
+    after = () => { show(); place(mod(Math.round(p)), 0, 0, 0, 0, Math.abs(p - Math.round(p)) < 0.08 ? 1 : 0); };
+    after();
   }
 
   function init() {
@@ -404,11 +428,10 @@
     gl.bindVertexArray(null);
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); ok = false; }, false);
     // primero la parada en la que se entra; luego las demás en orden
-    const first = mod(Math.round(fija !== null ? +fija || 0 : readScroll()));
+    const first = mod(Math.round(p));
     load(first).then(() => {
-      ok = true;
+      ok = spotsReady = true;
       resize();
-      if (fija !== null) target = p = clamp(+fija || 0, 0, N);
       render();
       de.classList.add("gl");
       const rest = [1, 2, 3, 4, 0].filter((i) => i !== first);
@@ -418,20 +441,16 @@
 
   // ---------------------------------------------------------------- arranque
   addEventListener("resize", resize, { passive: true });
-  addEventListener("scroll", onScroll, { passive: true });
-  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-  mw = innerWidth;
-  mh = innerHeight;
-  measure();
+  // ?p=1.5 deja la cámara fija en ese punto del recorrido (para revisar cuadros sueltos)
+  const fija = new URLSearchParams(location.search).get("p");
   const start = P.findIndex((s) => `#${s.slug}` === location.hash);
-  if (start > 0) scrollTo({ top: start * seg, behavior: "auto" });
-  target = p = fija !== null ? clamp(+fija || 0, 0, N) : readScroll();
+  target = p = fija !== null ? +fija || 0 : Math.max(0, start);
   dpr = Math.min(devicePixelRatio || 1, 2);
   W = Math.round(innerWidth * dpr);
   H = Math.round(innerHeight * dpr);
   canvas.width = W;
   canvas.height = H;
-  ui(p);
   init();
-  if (!reduce) setTimeout(() => { if (!moved) hint.classList.add("on"); }, 2200);
+  if (start > 0 && fija === null) setTimeout(() => show(start), 400);
+  if (!reduce) setTimeout(() => { if (!moved) hint.classList.add("on"); }, 1800);
 })();
