@@ -10,12 +10,14 @@ nexusbotstudio.com); Vercel ya no sirve el dominio.
 
 ## Qué hay aquí
 
-- `index.html` el recorrido. Lo arma `estudio-src/armar.py` (textos de cada parada, CSS y JS con huella en
-  el nombre). Aparece al instante con la imagen del logo. Cada parada es su imagen exacta (`estudio/<parada>.webp`);
-  al moverse, WebGL separa la pieza del cuarto con su mapa de profundidad (`estudio/<parada>-prof.webp`:
-  pieza, cuarto y contorno) y el cuarto completo detrás (`estudio/<parada>-fondo.webp`), y un muro cercano
-  cruza la pantalla para pasar a la siguiente. `?p=2.5` deja la cámara fija en un punto para revisarlo.
-- `estudio-src/capas/` cómo se sacaron la profundidad (Depth Anything V2 en CPU) y las capas de cada imagen.
+- `index.html` el recorrido. Lo arma `estudio-src/armar.py` (textos de cada pieza, CSS y JS con huella en
+  el nombre). Aparece al instante con la imagen del logo y luego entra la sala 3D (three.js, sin CDN): un cuarto
+  cuadrado donde la cámara camina de lado frente a los muros y da la vuelta en cada esquina, sin fin. El muro del
+  logo es su imagen exacta; las esculturas son su recorte con relieve (mapa de profundidad) sobre pedestales de
+  mármol, frente a paneles de concreto con la luz de los focos. Fuente en `estudio-src/recorrido/` (`node build.mjs`
+  arma `estudio-src/estudio.js`, luego `python3 estudio-src/armar.py`). Texturas en `estudio/3d/`.
+  `?s=19.7` deja la cámara fija en ese punto del camino (metros) para revisarlo.
+- `estudio-src/capas/` cómo se sacaron la profundidad (Depth Anything V2 en CPU), los recortes de las esculturas y las texturas.
 - La galería anterior: `poster/`, `js/galeria.<huella>.js`, `img/`, `tex/` y `models/` (ya no los usa `index.html`).
 - `aviso-de-privacidad.html` el aviso de privacidad. `pendientes.html` (privada, sin indexar) las preguntas que el asistente no supo contestar.
 - `fonts/` Archivo e Inter propias (sin Google Fonts). `img/`, `tex/`, `models/` lo que usa la sala 3D;

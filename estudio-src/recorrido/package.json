@@ -1,0 +1,9 @@
+{
+  "name": "@nexus/recorrido",
+  "private": true,
+  "type": "module",
+  "description": "El recorrido 3D del estudio en la portada de nexusbotstudio.com. node build.mjs arma ../estudio.js (three.js incluido) y luego armar.py le pone huella.",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "three": "0.170.0" },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}
