@@ -86,6 +86,16 @@ img{max-width:100%;display:block}
 
 .cv #flow>.sec.dark:not(#inicio):not(#contacto),.cv #casos>.dark,.cv footer{content-visibility:auto;contain-intrinsic-size:auto 1400px}
 .collab{display:flex;flex-wrap:wrap;align-items:center;gap:0 26px;margin-top:34px}.collab a{font-family:var(--mono);font-size:12.5px;color:inherit;text-decoration:none;padding:8px 0;min-height:24px}.collab a:hover{opacity:.7}.collab span{flex-basis:100%}
+#thread .tip .halo{fill:none;stroke:#FC3A12;stroke-width:1.4;transform-box:fill-box;transform-origin:center;animation:halo 1.9s cubic-bezier(.2,.6,.3,1) infinite}
+#thread .tip.off .halo{animation:none;opacity:0}
+@keyframes halo{0%{transform:scale(.4);opacity:.85}100%{transform:scale(1.5);opacity:0}}
+.mark{display:flex;justify-content:center;padding:72px 0 28px}
+.mark svg{width:min(70vw,420px);height:auto;overflow:visible}
+.mark .mw{fill:var(--paper)}.mark .mo{fill:#FC3A12;stroke:#FC3A12;stroke-width:3;stroke-linejoin:round}
+.mark.arm .mw{clip-path:inset(0 100% 0 0)}.mark.arm .mo{opacity:0;transform:translate(-70px,70px)}
+.mark.arm.in .mw{clip-path:inset(0 0 0 0);transition:clip-path 1.25s cubic-bezier(.77,0,.18,1)}
+.mark.arm.in .mo{opacity:1;transform:none;transition:transform .9s cubic-bezier(.16,1,.3,1) 1s,opacity .35s linear 1s}
+@media (prefers-reduced-motion:reduce){#thread .tip .halo{animation:none;opacity:0}}
 .mt18{margin-top:18px}.cpaper{color:var(--paper)}.fdesc{margin-top:16px;max-width:38ch}
 /* la línea */
 #flow{position:relative;overflow-x:clip}
@@ -927,6 +937,7 @@ footer .legal{color:inherit}
       <div><h3>Contacto</h3><ul><li><a href="https://wa.me/525643994476" rel="noopener">WhatsApp 56 4399 4476</a></li><li><a href="mailto:nexusbotstudio349@gmail.com">Correo</a></li><li>Cuauhtémoc, CDMX</li></ul></div>
     </div>
     <div class="base mono"><span>© 2026 Nexus Bot Studio · Ciudad de México</span><a class="legal" href="aviso-de-privacidad.html">Aviso de privacidad</a><a href="#top">Volver arriba ↑</a></div>
+    <div class="mark" aria-hidden="true"><svg viewBox="0 0 805 353" width="805" height="353" focusable="false"><path class="mo" d="M576 154 L462 154 L396 222 L511 223Z"/><path class="mw" d="M0 1 L2 353 L95 353 L96 117 L103 121 L190 193 L315 300 L261 353 L389 353 L522 215 L663 353 L799 353 L678 232 L620 177 L805 0 L674 0 L555 115 L552 114 L435 0 L304 0 L462 153 L576 152 L578 154 L511 224 L395 224 L380 238 L294 162 L202 84 L93 1Z"/></svg></div>
   </div>
 </footer>
 
@@ -935,6 +946,6 @@ footer .legal{color:inherit}
   <span class="short">WhatsApp</span><span class="long">Escríbenos por WhatsApp</span><span class="live" aria-hidden="true"></span>
 </a>
 
-<script>(()=>{let d=0;const go=()=>{if(d)return;d=1;setTimeout(()=>{const s=document.createElement('script');s.src='/js/inicio.0e55ee2875.js';document.body.append(s);},0);};try{new PerformanceObserver((l,o)=>{o.disconnect();go();}).observe({type:'largest-contentful-paint',buffered:true});}catch(e){}const fb=()=>setTimeout(go,1200);if(document.readyState==='complete')fb();else addEventListener('load',fb,{once:true});})();</script>
+<script>(()=>{let d=0;const go=()=>{if(d)return;d=1;setTimeout(()=>{const s=document.createElement('script');s.src='/js/inicio.ffbb17b29e.js';document.body.append(s);},0);};try{new PerformanceObserver((l,o)=>{o.disconnect();go();}).observe({type:'largest-contentful-paint',buffered:true});}catch(e){}const fb=()=>setTimeout(go,1200);if(document.readyState==='complete')fb();else addEventListener('load',fb,{once:true});})();</script>
 </body>
 </html>

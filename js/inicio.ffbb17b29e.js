@@ -280,36 +280,38 @@
     const fOf=d=>d>380?.3:d>240?.4:.5,L=c0+cw*MID,R=c0+cw*(1-MID),RM=R;
     const X=(v,b)=>v==='gl'?L:v==='gr'?R:v==='last'?last().x:b.x+parseFloat(v)*b.w;
     const laneX=el=>{const b=boxOf(el);return wide?b.x+b.w*.14:L;};
-    /* la línea baja recta por en medio, por detrás de todo. Entre sección y sección da un rizo;
-       sus únicas desviaciones son los dibujos: apertura, foco, horquilla, huella y maraña */
-    const SP=c0+cw*.5,CR=wide?34:24;let cs=1;
-    const travel=(x,y)=>{const a=last(),dy=y-a.y;if(dy<=4)return;const dx=x-a.x;
-      if(Math.abs(dx)<2){main.push(P(x,y));return;}
-      const sp=Math.min(dy,Math.max(150,Math.abs(dx)*1.3));if(dy>sp)main.push(P(a.x,y-sp));link(main,P(x,y),{ese:1,f:.5});};
-    const toSpine=()=>{const a=last(),dx=SP-a.x;if(Math.abs(dx)<2)return;link(main,P(SP,a.y+Math.min(380,Math.max(150,Math.abs(dx)*1.3))),{ese:1,f:.5});};
-    const curl=y=>{toSpine();if(last().y>y-10)return;main.push(P(SP,y));const k=CR*.34;
-      for(let j=1;j<=32;j++){const u=2*Math.PI*j/32;main.push(P(SP+cs*CR*(1-Math.cos(u)),y+k*u+CR*Math.sin(u)));}cs=-cs;};
+    /* la línea baja por en medio y se mece de un lado a otro sin acercarse a las orillas, por detrás de todo.
+       Entre sección y sección da un rizo hacia el centro; sus desviaciones grandes son los dibujos:
+       apertura, foco, horquilla, huella y maraña */
+    const SP=c0+cw*.5,AMP=Math.min(cw*.21,190),CR=wide?34:24,LA=wide?980:740,LB=wide?430:310;
+    const xs=y=>SP+AMP*(.72*Math.sin(2*Math.PI*y/LA)+.28*Math.sin(2*Math.PI*y/LB+1.3));
+    const sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+    const flowTo=(xT,yT)=>{const a=last(),dy=yT-a.y;if(dy<=4)return;
+      const B=Math.min(300,dy*.5),n=Math.max(2,Math.ceil(dy/24));
+      for(let k=1;k<=n;k++){const y=a.y+dy*k/n,s1=sm((y-a.y)/B),base=a.x*(1-s1)+xs(y)*s1,s2=xT==null?0:sm((y-(yT-B))/B);
+        main.push(P(base*(1-s2)+(xT==null?0:xT)*s2,y));}};
+    const curl=y=>{if(last().y>y-40)return;flowTo(null,y);const a=last(),s=a.x>SP?-1:1,k=CR*.34;
+      for(let j=1;j<=32;j++){const u=2*Math.PI*j/32;main.push(P(a.x+s*CR*(1-Math.cos(u)),a.y+k*u+CR*Math.sin(u)));}};
     const els=[...document.querySelectorAll('[data-t]')];
     els.forEach((e,i)=>{
       const ds=e.dataset,t=ds.t,ref=ds.ref==='sec'?e.closest('section,article'):e,b=boxOf(ref);
       if(t==='intro'){const r=intro(e,gut);introPts=r.pts;st.ring=r.ring;relTarget=r.s.y+innerHeight*.62;
-        /* del aro al centro con una sola curva, y recto hacia abajo */
-        const xr=SP,o=[P(r.ring.x,r.ring.y)],dx=xr-r.ring.x,dq=Math.max(60,Math.min(Math.max(80,Math.abs(dx)*.7),r.s.y+r.s.h-16-r.ring.y));
+        /* del aro a la onda con una sola curva */
+        const dq=Math.max(70,Math.min(160,r.s.y+r.s.h-16-r.ring.y)),xr=xs(r.ring.y+dq),o=[P(r.ring.x,r.ring.y)];
         bz(o,o[0],P(r.ring.x-14,r.ring.y+24),P(xr,r.ring.y+dq*.4),P(xr,r.ring.y+dq),18);
-        o.push(P(xr,Math.max(r.ring.y+dq+2,r.s.y+r.s.h-16)));
         spreadLen(o,relTarget,Math.max(relTarget+1,o[o.length-1].y));
         main.push(...o);return;}
       if(!main.length)return;
       if(t==='p'&&ds.ref==='sec'&&ds.y==='0')curl(b.y-CR);
-      else if(t==='bulb'){toSpine();rings.push(foco(e,main,gut));}
-      else if(t==='fork'){toSpine();side.push(fork(e,main,fnodes));}
-      else if(t==='print'){const r=print(b),n0=main.length,dxp=Math.abs(r.pts[0].x-last().x);travel(r.pts[0].x,r.pts[0].y);
+      else if(t==='bulb'){flowTo(SP-28*Math.min(W,600)/1080,b.y+10);rings.push(foco(e,main,gut));}
+      else if(t==='fork'){const lb=boxOf(e.querySelector('.fork-l'));flowTo(SP,lb.y-130);side.push(fork(e,main,fnodes));}
+      else if(t==='print'){const r=print(b),n0=main.length,dxp=Math.abs(r.pts[0].x-last().x);flowTo(r.pts[0].x,r.pts[0].y);
         /* la huella empieza cuando la línea llega y termina mientras sigue completa en pantalla */
         const ent=main.slice(n0),yA=r.pts[0].y+Math.min(120,dxp*.4);
         if(ent.length>1)spreadLen(ent,ent[0].y,yA);
         spread(r.pts,yA,Math.max(yA+b.h*.75,b.y+innerHeight*.62+60));
         main.push(...r.pts.slice(1));printEnd=r.end;}
-      else if(t==='knot'){knot={box:b,...tangle(b)};const n0=main.length;toSpine();travel(b.x+b.w/2,b.y+40);
+      else if(t==='knot'){knot={box:b,...tangle(b)};const n0=main.length;flowTo(b.x+b.w/2,b.y+40);
         const ent=main.slice(n0);if(ent.length>1)spreadLen(ent,ent[0].y,b.y+100);}
     });
     /* nunca pegada al borde: siempre visible */
@@ -328,7 +330,7 @@
       const q=dot(knot.ring.x,knot.ring.y,8);q.trig=knot.pts[knot.pts.length-1].trig;}
     for(const q of nodes)if(!q.el){q.el=mk('circle',{cx:q.x,cy:q.y,r:4.5,class:'node'});}
     for(const q of nodes)svg.append(q.el);
-    tip=mk('circle',{r:5.2,fill:'#FC3A12'});svg.append(tip);
+    tip=mk('g',{class:'tip'});tip.append(mk('circle',{r:13,class:'halo'}),mk('circle',{r:5.2,fill:'#FC3A12'}));svg.append(tip);
     update(true);
   }
   function drawnAt(o,target){
@@ -352,6 +354,7 @@
     if(head){const q=head.core.getPointAtLength(head.drawn);tip.setAttribute('transform',`translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})`);tip.style.opacity=1;}
     else if(st.done&&m&&m.drawn<=0&&st.ring){tip.setAttribute('transform',`translate(${st.ring.x.toFixed(1)} ${st.ring.y.toFixed(1)})`);tip.style.opacity=1;}
     else if(tip)tip.style.opacity=0;
+    if(tip)tip.classList.toggle('off',tip.style.opacity!=='1');
     if(rest)rest.classList.toggle('on',!!(st.done&&m&&m.drawn<=0));
     for(const q of nodes)q.el.classList.toggle('on',q.when==='start'?(st.started||st.done):target>=q.trig);
   }
@@ -387,6 +390,11 @@
   ['scroll','wheel','touchstart','keydown','pointerdown'].forEach(e=>addEventListener(e,go,{once:true,passive:true}));
   const later=()=>setTimeout(go,8000);
   if(document.readyState==='complete')later();else addEventListener('load',later,{once:true});
+
+  /* el logo cierra la página: el NX se revela de izquierda a derecha y la pieza naranja entra al final */
+  const mark=document.querySelector('.mark');
+  if(mark&&!reduce&&'IntersectionObserver'in window){mark.classList.add('arm');
+    const iom=new IntersectionObserver(es=>{if(es[0].isIntersecting){mark.classList.add('in');iom.disconnect();}},{threshold:.35});iom.observe(mark);}
 
   /* tirar para desenredar */
   const knotBtn=document.getElementById('knot'),talk=document.getElementById('talk');
