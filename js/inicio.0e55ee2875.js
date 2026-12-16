@@ -82,18 +82,19 @@
     if(ax<1.5){if(b.y>a.y+1)o.push(P(b.x,b.y));return o;}
     /* nunca regresa hacia arriba: si el destino quedó a la altura o arriba, cruza hacia abajo desde donde está */
     if(b.y-a.y<24)b=P(b.x,a.y+Math.min(92,Math.max(24,ax)));
+    /* nunca un cruce plano: si el destino queda muy cerca en altura, baja un poco más para cruzar en diagonal */
+    if(!opt.r&&!opt.ese&&b.y-a.y<Math.min(ax*.8,240))b=P(b.x,a.y+Math.min(ax*.8,240));
     const dy=b.y-a.y;
     if(opt.ese){const k=dy*(opt.f||.5);bz(o,a,P(a.x,a.y+k),P(b.x,b.y-k),b,Math.max(10,Math.round(Math.hypot(dx,dy)/14)));return o;}
     if(ax<=64){const span=Math.min(dy,Math.max(96,ax*3)),y0=opt.early?a.y:b.y-span;
       if(y0-a.y>1)o.push(P(a.x,y0));
       const q=o[o.length-1],k=span*.5;bz(o,q,P(q.x,q.y+k),P(b.x,q.y+span-k),P(b.x,q.y+span),12);
       if(b.y-(q.y+span)>1)o.push(P(b.x,b.y));return o;}
-    const R=opt.r||46,r1=Math.min(R,dy/2,ax/2),r2=Math.min(opt.r2||R,dy-r1,ax-r1),span=r1+r2,y0=opt.early?a.y:b.y-span,ym=y0+r1;
+    /* cruce en S: sale vertical, atraviesa en diagonal y llega vertical; nada de escuadras */
+    const span=Math.min(dy,Math.max(150,ax*1.25)),y0=opt.early?a.y:b.y-span;
     if(y0-a.y>1)o.push(P(a.x,y0));
-    bz(o,P(a.x,y0),P(a.x,y0+KQ*r1),P(a.x+s*(r1-KQ*r1),ym),P(a.x+s*r1,ym),10);
-    if(ax-r1-r2>1)o.push(P(b.x-s*r2,ym));
-    bz(o,P(b.x-s*r2,ym),P(b.x-s*(r2-KQ*r2),ym),P(b.x,ym+r2-KQ*r2),P(b.x,ym+r2),10);
-    if(b.y-(ym+r2)>1)o.push(P(b.x,b.y));
+    const q=o[o.length-1],k=span*.5;bz(o,q,P(q.x,q.y+k),P(b.x,q.y+span-k),P(b.x,q.y+span),Math.max(12,Math.round(Math.hypot(ax,span)/14)));
+    if(b.y-(q.y+span)>1)o.push(P(b.x,b.y));
     return o;
   }
 
@@ -279,119 +280,36 @@
     const fOf=d=>d>380?.3:d>240?.4:.5,L=c0+cw*MID,R=c0+cw*(1-MID),RM=R;
     const X=(v,b)=>v==='gl'?L:v==='gr'?R:v==='last'?last().x:b.x+parseFloat(v)*b.w;
     const laneX=el=>{const b=boxOf(el);return wide?b.x+b.w*.14:L;};
-    /* llega a (x,y) cruzando por en medio con curvas amplias; si ya está del mismo lado y falta mucho, ondula al otro lado y regresa */
-    const travel=(x,y)=>{const a=last(),dy=y-a.y;if(dy<=4)return;
-      if(Math.abs(x-a.x)<W*.14){
-        if(dy>300){const m=a.x>W/2?L:R,ym=a.y+dy*.5;link(main,P(m,ym),{ese:1,f:fOf(dy*.5)});link(main,P(x,y),{ese:1,f:fOf(dy*.5)});}
-        else link(main,P(x,y));return;}
-      const sp=Math.min(dy,720);if(dy>sp)main.push(P(a.x,y-sp));link(main,P(x,y),{ese:1,f:fOf(sp)});};
-    /* el lado por donde un título de caso sale: el de su carril de datos */
-    const caseT=ct=>{const nl=ct.nextElementSibling;if(nl&&nl.dataset.t==='lane')return laneX(nl);
-      const d=ct.dataset,xv=(!wide&&d.mx)?d.mx:(d.x??'.5');return wide?(ct.closest('.flip')?W-gut:gut):X(xv,boxOf(ct));};
-    const els=[...document.querySelectorAll('[data-t]')];let hint=null;
+    /* la línea baja recta por en medio, por detrás de todo. Entre sección y sección da un rizo;
+       sus únicas desviaciones son los dibujos: apertura, foco, horquilla, huella y maraña */
+    const SP=c0+cw*.5,CR=wide?34:24;let cs=1;
+    const travel=(x,y)=>{const a=last(),dy=y-a.y;if(dy<=4)return;const dx=x-a.x;
+      if(Math.abs(dx)<2){main.push(P(x,y));return;}
+      const sp=Math.min(dy,Math.max(150,Math.abs(dx)*1.3));if(dy>sp)main.push(P(a.x,y-sp));link(main,P(x,y),{ese:1,f:.5});};
+    const toSpine=()=>{const a=last(),dx=SP-a.x;if(Math.abs(dx)<2)return;link(main,P(SP,a.y+Math.min(380,Math.max(150,Math.abs(dx)*1.3))),{ese:1,f:.5});};
+    const curl=y=>{toSpine();if(last().y>y-10)return;main.push(P(SP,y));const k=CR*.34;
+      for(let j=1;j<=32;j++){const u=2*Math.PI*j/32;main.push(P(SP+cs*CR*(1-Math.cos(u)),y+k*u+CR*Math.sin(u)));}cs=-cs;};
+    const els=[...document.querySelectorAll('[data-t]')];
     els.forEach((e,i)=>{
-      const ds=e.dataset,t=ds.t,ref=ds.ref==='wrapx'?e:ds.ref==='sec'?e.closest('section,article'):ds.ref==='wrap'?e.closest('.wrap'):e,b=boxOf(ref);
+      const ds=e.dataset,t=ds.t,ref=ds.ref==='sec'?e.closest('section,article'):e,b=boxOf(ref);
       if(t==='intro'){const r=intro(e,gut);introPts=r.pts;st.ring=r.ring;relTarget=r.s.y+innerHeight*.62;
-        /* del aro al margen derecho con una sola curva, y recto hacia abajo */
-        const xr=R,o=[P(r.ring.x,r.ring.y)],dx=xr-r.ring.x,dq=Math.max(60,Math.min(Math.max(80,dx*.7),r.s.y+r.s.h-16-r.ring.y));
+        /* del aro al centro con una sola curva, y recto hacia abajo */
+        const xr=SP,o=[P(r.ring.x,r.ring.y)],dx=xr-r.ring.x,dq=Math.max(60,Math.min(Math.max(80,Math.abs(dx)*.7),r.s.y+r.s.h-16-r.ring.y));
         bz(o,o[0],P(r.ring.x-14,r.ring.y+24),P(xr,r.ring.y+dq*.4),P(xr,r.ring.y+dq),18);
         o.push(P(xr,Math.max(r.ring.y+dq+2,r.s.y+r.s.h-16)));
         spreadLen(o,relTarget,Math.max(relTarget+1,o[o.length-1].y));
         main.push(...o);return;}
       if(!main.length)return;
-      if(t==='head'){
-        /* el hilo cruza el titular de lado a lado, por detrás de sus letras. Si debajo hay un párrafo antes de la lista,
-           sale del lado contrario al carril para cruzar también el párrafo en diagonal */
-        const a=last();
-        let j=i+1;while(els[j]&&els[j].dataset.t==='sweep')j++;
-        const nx=els[j],lane=nx&&nx.dataset.t==='lane'?laneX(nx):null,nb=els[i+1]?boxOf(els[i+1]):null,body=nb?nb.y-(b.y+b.h):0;
-        let exit;
-        if(lane!=null){const ls=lane<W/2?L:R;exit=body>140?(ls===L?R:L):ls;}
-        else if(hint!=null)exit=hint>W/2?L:R;
-        else exit=a.x>W/2?L:R;
-        const far=exit===L?R:L,want=Math.min((R-L)*.62,b.h+150),extra=Math.max(0,want-b.h);
-        let pT=Math.min(70,Math.max(12,extra*.6));const pB=Math.min(46,Math.max(16,extra*.4));
-        hint=null;
-        if(b.y-pT-a.y>=90)travel(far,b.y-pT);
-        else{pT=Math.max(12,b.y-a.y-20);}
-        const y0=b.y-pT;if(y0>last().y+2)main.push(P(last().x,y0));
-        link(main,P(exit,Math.max(b.y+b.h+pB,last().y+70)),{ese:1,f:.46});}
-      else if(t==='p'&&e.classList.contains('case-t')){
-        /* sale de la última pieza y cruza el título en diagonal, por entre sus letras */
-        const rs=[...e.querySelectorAll('.w')].map(boxOf),wy=Math.min(...rs.map(r=>r.y)),wb=Math.max(...rs.map(r=>r.y+r.h));
-        const T=caseT(e),a=last(),y0=wy-24;
-        if(y0>a.y+2)main.push(P(a.x,y0));
-        link(main,P(T,Math.max(wb+14,last().y+70)),{ese:1,f:.46});}
-      else if(t==='p'){const xv=(!wide&&ds.mx)?ds.mx:(ds.x??'.5'),bx=ds.ref==='wrapx'?boxOf(e.closest('.wrap')):b,top=ds.ref==='sec'&&ds.y==='0';
-        if(xv==='last'&&ds.ref==='sec')return;
-        if(ds.ref==='sec'&&ds.y==='1')return;
-        if(ds.ref==='sec'&&top&&e.closest('.case'))return;
-        if(ds.ref==='wrapx'&&els[i+1]&&els[i+1].dataset.t==='print')return;
-        if(top&&els[i+1]&&els[i+1].dataset.t==='head'){hint=X(xv,bx);return;}
-        const q=P(X(xv,bx)+(+ds.ox||0),b.y+parseFloat(ds.y??.5)*b.h+(top?Math.max(84,+ds.oy||0):(+ds.oy||0))),a=last();
-        if(ds.ref==='sec'&&(top||ds.y==='1')&&Math.abs(q.x-a.x)>W*.14){
-          /* cambio de margen entre secciones: una S amplia que cruza la frontera, no una escuadra */
-          const pad=parseFloat(getComputedStyle(ref).paddingTop)||88,edge=top?b.y:b.y+b.h,y1=top?Math.max(q.y,edge+pad*.75):edge+pad*.75,yA=Math.max(a.y+6,edge-pad);
-          if(y1-yA>=110){if(yA>a.y+2)main.push(P(a.x,yA));link(main,P(q.x,y1),{ese:1});return;}
-        }
-        link(main,q);}
-      else if(t==='bulb')rings.push(foco(e,main,gut));
-      else if(t==='fork')side.push(fork(e,main,fnodes));
-      else if(t==='sweep'){const nx=e.nextElementSibling,xb=nx?laneX(nx):last().x,a=last(),yb=b.y+b.h;
-        if(Math.abs(a.x-xb)>W*.14&&yb-a.y>100)travel(xb,yb);
-        else{if(b.y>a.y+2)main.push(P(a.x,b.y));link(main,P(xb,yb),{early:1});}}
-      else if(t==='lane'){
-        /* serpiente: baja junto a un renglón, da la vuelta sobre el separador y baja junto al siguiente por el otro lado */
-        const items=[];let pend=null;
-        [...e.children].forEach(it=>{const bx=boxOf(it);if(bx.h<2)return;
-          const h=it.querySelector('h3,h4,dt');
-          if(!h||it.classList.contains('sub')||it.classList.contains('vs-head')){if(pend==null)pend=bx.y;return;}
-          items.push({top:pend??bx.y,bot:bx.y+bx.h,h,hb:boxOf(h),it});pend=null;});
-        const xL=laneX(e);
-        if(!items.length){link(main,P(xL,b.y));if(b.y+b.h>last().y+2)main.push(P(xL,b.y+b.h));}
-        else{
-          let xR=wide?b.x+b.w*.86:RM;
-          {/* si el renglón tiene título y texto lado a lado, va por el pasillo entre los dos */
-            let L1=-1e9,L2=1e9;const rg=document.createRange(),f=flow.getBoundingClientRect();
-            items.forEach(o=>{rg.selectNodeContents(o.h);const tr=rg.getBoundingClientRect().right-f.left;L1=Math.max(L1,tr);
-              [...o.it.children].forEach(c=>{if(c===o.h||c.contains(o.h))return;const cb=boxOf(c);if(cb.h>2&&cb.x>o.hb.x+20)L2=Math.min(L2,cb.x);});});
-            if(wide&&L2<1e8&&L2-L1>=18)xR=Math.min(b.x+b.w*.86,L2+(b.x+b.w-L2)*.5);
-          }
-          const R=wide?30:22,seg=[],arc=(cx,cy,a0,a1)=>{for(let k=1;k<=7;k++){const a=a0+(a1-a0)*k/7;seg.push(P(cx+R*Math.cos(a),cy+R*Math.sin(a)));}};
-          const d0=items[0].top;link(main,P(xL,d0));const st=last();seg.push(st);
-          let x=xL;const nodeAt=[];
-          items.forEach((o,k)=>{
-            const yN=o.hb.y+Math.min(o.hb.h,26)/2,yEnd=k<items.length-1?items[k+1].top:o.bot;
-            if(yN>last2()+R*.6&&yN<yEnd-R-6){const q=P(x,yN);seg.push(q);nodeAt.push(q);}
-            if(k<items.length-1){
-              const d=yEnd,to=x===xL?xR:xL,s=Math.sign(to-x);
-              seg.push(P(x,d-R));arc(x+s*R,d-R,s>0?Math.PI:0,Math.PI/2);
-              seg.push(P(to-s*R,d));arc(to-s*R,d+R,-Math.PI/2,s>0?0:-Math.PI);
-              x=to;}
-            else seg.push(P(x,Math.max(o.bot,last2()+8)));
-          });
-          function last2(){return seg[seg.length-1].y;}
-          /* el dibujo avanza con el scroll: lo vertical a su ritmo y los cruces un poco más rápido */
-          const acc=[0];for(let n=1;n<seg.length;n++){const a=seg[n-1],c=seg[n];acc.push(acc[n-1]+Math.abs(c.y-a.y)+.45*Math.abs(c.x-a.x));}
-          const T=acc[acc.length-1]||1,y0=seg[0].y,y1=seg[seg.length-1].y;
-          seg.forEach((q,n)=>{q.trig=y0+(y1-y0)*acc[n]/T;q.d=false;});
-          main.push(...seg.slice(1));
-        }}
+      if(t==='p'&&ds.ref==='sec'&&ds.y==='0')curl(b.y-CR);
+      else if(t==='bulb'){toSpine();rings.push(foco(e,main,gut));}
+      else if(t==='fork'){toSpine();side.push(fork(e,main,fnodes));}
       else if(t==='print'){const r=print(b),n0=main.length,dxp=Math.abs(r.pts[0].x-last().x);travel(r.pts[0].x,r.pts[0].y);
         /* la huella empieza cuando la línea llega y termina mientras sigue completa en pantalla */
         const ent=main.slice(n0),yA=r.pts[0].y+Math.min(120,dxp*.4);
         if(ent.length>1)spreadLen(ent,ent[0].y,yA);
         spread(r.pts,yA,Math.max(yA+b.h*.75,b.y+innerHeight*.62+60));
         main.push(...r.pts.slice(1));printEnd=r.end;}
-      else if(t==='thread'){
-        /* llega por el margen, entra por detrás de la primera pieza y pasa de una a otra con curvas amplias */
-        const kids=[...e.children].map(boxOf).sort((a,c)=>(a.y+a.h/2)-(c.y+c.h/2)),k0=kids[0];
-        travel(k0.x+k0.w*.5,k0.y+18);
-        const ct=e.closest('section,article').querySelector('.case-t');let fl=.5;
-        if(ct)fl=caseT(ct)>W/2?.14:.86;
-        kids.forEach((k,n)=>{const q=P(k.x+k.w*(n===kids.length-1?fl:.5),k.y+k.h*.5);if(q.y>last().y+8)link(main,q,{ese:1});});
-      }
-      else if(t==='knot'){knot={box:b,...tangle(b)};const n0=main.length;travel(b.x+b.w/2,b.y+40);
+      else if(t==='knot'){knot={box:b,...tangle(b)};const n0=main.length;toSpine();travel(b.x+b.w/2,b.y+40);
         const ent=main.slice(n0);if(ent.length>1)spreadLen(ent,ent[0].y,b.y+100);}
     });
     /* nunca pegada al borde: siempre visible */
