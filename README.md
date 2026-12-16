@@ -1,13 +1,15 @@
 # Nexus Bot Studio · nexusbotstudio.com
 
-La galería 3D de los cuatro mundos (Grulla, Camaleón, Pulpo y Castor) con el asistente y el botón de
-WhatsApp. Se sirve desde el Worker de Cloudflare `nexusbotstudio` (www.nexusbotstudio.com y
-nexusbotstudio.com); Vercel ya no sirve el dominio.
+El inicio con el robot plateado y la línea naranja que baja por en medio de la página, siempre por
+detrás de las letras (rediseño del 28 nov 2026, vuelto a poner el 15 dic 2026). Se sirve desde el Worker
+de Cloudflare `nexusbotstudio` (www.nexusbotstudio.com y nexusbotstudio.com); Vercel ya no sirve el dominio.
+La galería 3D de los cuatro mundos sigue en el historial de git (commit 0aeb402) y en `galeria-src/`.
 
 ## Qué hay aquí
 
-- `index.html` la galería. Aparece al instante con un póster real de la sala (`poster/`, uno por mundo
-  y por hora del día) y la sala 3D (`js/galeria.<huella>.js`) arranca después de cargar o al primer toque.
+- `index.html` el inicio del robot (`hero.jpg`, `letters.png` para el brillo de las letras). La línea es un SVG
+  que se arma con el scroll; todo el texto va encima de ella. Fuentes propias en `fonts/archivo-ancho*.woff2`
+  y `fonts/plexmono-*.woff2`. Lo de la galería (`poster/`, `js/`, `img/`, `tex/`, `models/`) ya no lo usa el inicio.
 - `aviso-de-privacidad.html` el aviso de privacidad. `pendientes.html` (privada, sin indexar) las preguntas que el asistente no supo contestar.
 - `fonts/` Archivo e Inter propias (sin Google Fonts). `img/`, `tex/`, `models/` lo que usa la sala 3D;
   cada modelo va también como `.glb.br` (ya comprimido) y el Worker lo manda tal cual.
